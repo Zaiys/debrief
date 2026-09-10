@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Debrief — a learning app that questions you instead of teaching you."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Debrief" />
+    <meta name="theme-color" content="#FAFAF8" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Debrief.</title>
+    <script>
+      // Apply the stored theme before the first paint to avoid a light flash in dark mode.
+      try {
+        if (localStorage.getItem("debrief:debrief-theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

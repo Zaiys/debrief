@@ -1,0 +1,17 @@
+# Normalise line endings so a Windows checkout never produces a repo-wide diff.
+* text=auto eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+
+# Xcode project files are line-ending sensitive
+*.pbxproj -text
+*.xcconfig text
+*.plist text
+*.storyboard text
