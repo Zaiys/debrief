@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { callClaude } from "@/api/client";
 import {
+  compatReady,
+  getCompatConfig,
   getProviderMode,
   hostedAvailable,
+  saveCompatConfig,
   setProviderMode,
   supabase,
+  type CompatConfig,
   type ProviderMode,
 } from "@/api/provider";
 import { getApiKey, saveApiKey } from "@/lib/storage";
@@ -25,6 +30,14 @@ export function useAccount() {
   const [status, setStatus] = useState<SignInStatus>("idle");
   const [error, setError] = useState("");
   const [keyPresent, setKeyPresent] = useState(() => !!getApiKey());
+  const [compat, setCompatState] = useState<CompatConfig>(getCompatConfig);
+  const [compatTest, setCompatTest] = useState<{
+    status: "idle" | "testing" | "ok" | "error";
+    detail: string;
+  }>({
+    status: "idle",
+    detail: "",
+  });
 
   useEffect(() => {
     if (!available) return;
@@ -99,6 +112,31 @@ export function useAccount() {
     setKeyPresent(!!getApiKey());
   }, []);
 
+  /** Update the free-provider settings; persisted immediately. */
+  const setCompat = useCallback((patch: Partial<CompatConfig>) => {
+    setCompatState((prev) => {
+      const next = { ...prev, ...patch };
+      saveCompatConfig(next);
+      return next;
+    });
+    setCompatTest({ status: "idle", detail: "" });
+  }, []);
+
+  /** One tiny request to the configured provider, so a wrong key or model shows up here, not mid-debrief. */
+  const testCompat = useCallback(async () => {
+    setCompatTest({ status: "testing", detail: "" });
+    try {
+      const reply = await callClaude({
+        model: "",
+        max_tokens: 20,
+        messages: [{ role: "user", content: "Reply with the single word OK." }],
+      });
+      setCompatTest({ status: "ok", detail: reply.slice(0, 40) || "(empty reply)" });
+    } catch (e) {
+      setCompatTest({ status: "error", detail: e instanceof Error ? e.message : String(e) });
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
     try {
       const sb = await supabase();
@@ -111,7 +149,7 @@ export function useAccount() {
 
   const signedIn = !!email;
   /** Whether the current mode can make an AI request right now. */
-  const ready = mode === "hosted" ? signedIn : keyPresent;
+  const ready = mode === "hosted" ? signedIn : mode === "compat" ? compatReady(compat) : keyPresent;
 
   return {
     available,
@@ -122,6 +160,10 @@ export function useAccount() {
     signedIn,
     keyPresent,
     saveKey,
+    compat,
+    setCompat,
+    compatTest,
+    testCompat,
     ready,
     status,
     error,

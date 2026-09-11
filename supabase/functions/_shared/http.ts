@@ -19,21 +19,43 @@ export const jsonError = (status: number, message: string): Response =>
     headers: { ...CORS_HEADERS, "Content-Type": "application/json" },
   });
 
+export interface Caller {
+  id: string;
+  email: string;
+}
+
 /**
- * The user id (`sub`) from the bearer token. The gateway rejects requests
- * without a valid JWT before the function runs, so this only decodes.
+ * The caller from the bearer token: user id (`sub`) and email. The gateway
+ * rejects requests without a valid JWT before the function runs, so this
+ * only decodes.
  */
-export const userIdFrom = (req: Request): string | null => {
+export const callerFrom = (req: Request): Caller | null => {
   const auth = req.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   const parts = token.split(".");
   if (parts.length < 2) return null;
   try {
     const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
-    return typeof payload.sub === "string" ? payload.sub : null;
+    if (typeof payload.sub !== "string") return null;
+    return { id: payload.sub, email: String(payload.email ?? "").toLowerCase() };
   } catch {
     return null;
   }
+};
+
+/**
+ * Optional allow-list: when ALLOWED_EMAILS is set (comma-separated), only
+ * those accounts are served, whatever the sign-up settings say. This is how a
+ * personal deployment keeps its keys to one person.
+ */
+export const isAllowed = (caller: Caller): boolean => {
+  const raw = Deno.env.get("ALLOWED_EMAILS")?.trim();
+  if (!raw) return true;
+  const allowed = raw
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.includes(caller.email);
 };
 
 export const env = (name: string): string => {

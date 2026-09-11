@@ -1,5 +1,6 @@
 import type { ImagePayload, Role } from "@/types";
 
+import { decodeStreamChunk, textFromCompletion, toOpenAIRequest } from "./openai";
 import { MODELS, VISION_SYSTEM, visualSystem, type DiagramPalette } from "./prompts";
 import { resolveAccess } from "./provider";
 
@@ -51,6 +52,15 @@ const textOf = (blocks: ContentBlock[] | undefined): string =>
  */
 export async function callClaude(body: MessageRequest): Promise<string> {
   const access = await resolveAccess();
+  if (access.kind === "openai") {
+    const res = await fetch(access.aiUrl, {
+      method: "POST",
+      headers: access.headers,
+      body: JSON.stringify(toOpenAIRequest(body, access.model ?? body.model)),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return textFromCompletion(await res.json());
+  }
   let messages = body.messages;
   for (let round = 0; round < 4; round++) {
     const res = await fetch(access.aiUrl, {
@@ -82,10 +92,13 @@ export async function callClaudeStream(
   onText?: (soFar: string) => void,
 ): Promise<StreamResult> {
   const access = await resolveAccess();
+  const openai = access.kind === "openai";
   const res = await fetch(access.aiUrl, {
     method: "POST",
     headers: access.headers,
-    body: JSON.stringify({ ...body, stream: true }),
+    body: JSON.stringify(
+      openai ? toOpenAIRequest(body, access.model ?? body.model, true) : { ...body, stream: true },
+    ),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
   if (!res.body || !res.body.getReader) throw new Error("no-stream");
@@ -108,6 +121,16 @@ export async function callClaudeStream(
         if (!line.startsWith("data:")) continue;
         const payload = line.slice(5).trim();
         if (!payload || payload === "[DONE]") continue;
+        if (openai) {
+          const delta = decodeStreamChunk(payload);
+          if (!delta) continue;
+          if (delta.text) {
+            text += delta.text;
+            onText?.(text);
+          }
+          if (delta.stop) stop = delta.stop;
+          continue;
+        }
         let event: StreamEvent;
         try {
           event = JSON.parse(payload) as StreamEvent;

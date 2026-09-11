@@ -27,12 +27,13 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-The AI features (officer, assistant, checkers, lookups) need access to Claude in one of two ways:
+The AI features (officer, assistant, checkers, lookups) need a model behind them, in one of three ways — all under **Settings → AI access**:
 
-- **Your own key** — create one at [console.anthropic.com](https://console.anthropic.com) and paste it under **Settings → AI access**. It is stored only in the browser.
-- **Hosted account** — if the deployment is built with a Supabase project behind it (see [supabase/README.md](supabase/README.md)), sign in by email under **Settings → AI access** and no key is needed. Hosted mode also provides a natural voice (Fish Audio) for the assistant; otherwise she speaks with whatever voice your browser ships.
+- **A free provider** — a free-tier key from [Google AI Studio](https://aistudio.google.com/apikey) (Gemini, understands photos) or [Groq](https://console.groq.com/keys) (Llama, text only), called straight from the browser. Costs nothing; the one thing these can't do is Claude's web research.
+- **Your own Claude key** — create one at [console.anthropic.com](https://console.anthropic.com). Best quality, pay-as-you-go.
+- **Hosted account** — the default in this build: sign in once per device with an email link and no key is ever typed. The keys live on the server (see [supabase/README.md](supabase/README.md)). Hosted mode also provides a natural voice (Fish Audio) for the assistant; otherwise she speaks with whatever voice your browser ships.
 
-Everything else works without either.
+Keys are stored only in the browser and sent only to the provider they belong to. Everything else in the app works without any of them.
 
 ### Scripts
 
@@ -47,7 +48,7 @@ Everything else works without either.
 
 ## Deploying the web app
 
-Debrief is a static site. Import the repository into Netlify or Vercel (framework: Vite, build: `npm run build`, output: `dist`), or publish `dist/` to GitHub Pages. On a phone, open the URL and use **Add to Home Screen**; the app is installable and works offline.
+Debrief is a static site. `.github/workflows/deploy.yml` publishes it to GitHub Pages on every push to `main` once Pages is enabled with "GitHub Actions" as the source; Netlify, Vercel and Cloudflare Pages work too (framework: Vite, build: `npm run build`, output: `dist`). On a phone, open the URL and use **Add to Home Screen**; the app is installable and works offline.
 
 ## Data
 

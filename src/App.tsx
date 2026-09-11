@@ -143,6 +143,11 @@ export default function App() {
         speaking={speaking}
         themeDark={store.themeDark}
         aiReady={account.ready}
+        setupHint={
+          account.mode === "hosted"
+            ? "sign in once with your email, no key needed"
+            : "a free key from Google or Groq, or your own Claude key"
+        }
         onSetupAi={() => {
           assistant.diveIn();
           nav.goToAccess();

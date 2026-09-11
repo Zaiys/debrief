@@ -1,6 +1,6 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-import { CORS_HEADERS, env, jsonError, preflight, userIdFrom } from "../_shared/http.ts";
+import { CORS_HEADERS, callerFrom, env, isAllowed, jsonError, preflight } from "../_shared/http.ts";
 
 /**
  * Hosted text-to-speech through Fish Audio.
@@ -42,8 +42,10 @@ Deno.serve(async (req) => {
   if (pre) return pre;
   if (req.method !== "POST") return jsonError(405, "POST only");
 
-  const uid = userIdFrom(req);
-  if (!uid) return jsonError(401, "sign in first");
+  const caller = callerFrom(req);
+  if (!caller) return jsonError(401, "sign in first");
+  if (!isAllowed(caller)) return jsonError(403, "this account is not on the allow-list");
+  const uid = caller.id;
 
   let body: TtsRequest;
   try {

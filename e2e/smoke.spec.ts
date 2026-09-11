@@ -45,6 +45,10 @@ test.describe("shell", () => {
     await enterApp(page);
     await page.getByRole("button", { name: "Settings" }).click();
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    // Every access route is one toggle away, whatever the build defaults to.
+    await page.getByRole("button", { name: "free provider" }).click();
+    await expect(page.getByLabel("Provider API key")).toBeVisible();
+    await page.getByRole("button", { name: "my Claude key" }).click();
     await expect(page.getByLabel("Anthropic API key")).toBeVisible();
     await expect(page.getByRole("button", { name: /export backup/ })).toBeVisible();
   });
@@ -55,7 +59,10 @@ test.describe("shell", () => {
     await page.goto("/");
     await page.getByRole("button", { name: /Set it up/ }).click();
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-    await expect(page.getByLabel("Anthropic API key")).toBeVisible();
+    const firstField = page.locator("#access-input");
+    await expect(firstField).toBeVisible();
+    // Auto-focus is desktop-only: on touch devices it would pop the keyboard open.
+    if (test.info().project.name === "desktop") await expect(firstField).toBeFocused();
   });
 
   test("theme toggle flips the document theme and persists", async ({ page }) => {

@@ -79,7 +79,13 @@ Export and restore (`Progress → backup`) serialise the `Backup` type. Restore 
 
 ## The model boundary
 
-`api/client.ts` is the only module that talks to the model, and `api/provider.ts` decides where. In **own-key** mode requests go straight to Anthropic with the key from settings (or a build-time key for personal builds) and the direct-browser-access header. In **hosted** mode — offered only when the build carries `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` — the user signs in by email and requests go to the `ai` Edge Function with their session token; the function checks the daily budget, forwards with the server's key and streams the reply back byte for byte. The request body is identical either way. A turn that pauses on a web search is resumed until prose arrives. The assistant streams its reply and starts speaking sentence by sentence as soon as the `"say"` field opens, falling back to the buffered path on any failure.
+`api/client.ts` is the only module that talks to the model, and `api/provider.ts` decides where. Every caller builds an Anthropic-shaped `MessageRequest`; `resolveAccess()` returns the endpoint, headers and wire format for the current mode:
+
+- **Free provider** (`compat`): any OpenAI-compatible endpoint the user has a key for — presets for Google AI Studio, Groq and a local Ollama, plus custom. `api/openai.ts` translates the request (system prompt → first message, image blocks → data-URL parts, Anthropic-only tools dropped) and decodes both buffered and streamed replies. Called straight from the browser; Gemini, Groq, Mistral and OpenRouter accept that, GitHub Models and Cerebras do not. The configured model replaces both `MODELS.fast` and `MODELS.capable`.
+- **Own key** (`byok`): straight to Anthropic with the key from settings (or a build-time key for personal builds) and the direct-browser-access header.
+- **Hosted** — offered only when the build carries `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`: the user signs in by email and requests go to the `ai` Edge Function with their session token; the function checks the daily budget, forwards with the server's key and streams the reply back byte for byte.
+
+A new install defaults to the free provider unless a Claude key is already saved or hosted mode is available. On Anthropic endpoints a turn that pauses on a web search is resumed until prose arrives; other providers simply answer without searching. The assistant streams its reply and starts speaking sentence by sentence as soon as the `"say"` field opens, falling back to the buffered path on any failure.
 
 Everything the model returns is treated as untrusted input: JSON is parsed defensively, actions are validated against a closed vocabulary, SVG is sanitised, and study material is filed rather than summarised regardless of what the reply says. See [design.md](design.md) for the rules these mechanisms enforce.
 

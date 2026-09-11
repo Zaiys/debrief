@@ -21,6 +21,8 @@ interface Props {
   themeDark: boolean;
   /** Whether the assistant can reach the model right now (key saved or signed in). */
   aiReady: boolean;
+  /** What setting up involves in the current mode, in one clause. */
+  setupHint: string;
   /** Jump to Settings → AI access. */
   onSetupAi: () => void;
 }
@@ -48,6 +50,7 @@ export function OrbLanding({
   speaking,
   themeDark,
   aiReady,
+  setupHint,
   onSetupAi,
 }: Props) {
   const [nameDraft, setNameDraft] = useState("");
@@ -163,7 +166,7 @@ export function OrbLanding({
           <span style={{ ...mono, fontSize: 11, color: BRAND, display: "block", marginBottom: 2 }}>
             one thing before she can think
           </span>
-          She can hear you, but answering needs AI access — add your key or sign in.{" "}
+          She can hear you, but answering needs a model behind her — {setupHint}.{" "}
           <span style={{ color: BRAND, fontWeight: 700 }}>Set it up →</span>
         </button>
       )}

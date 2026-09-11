@@ -10,10 +10,11 @@ coverage/
 playwright-report/
 test-results/
 
-# local environment — never commit keys
+# local environment — never commit secrets. The committed .env.production and
+# .env.development hold only public identifiers (see supabase/README.md).
 .env
-.env.*
-!.env.example
+.env.local
+.env.*.local
 *.local
 
 # editors & OS

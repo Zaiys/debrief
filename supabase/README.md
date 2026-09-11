@@ -1,47 +1,66 @@
 # Hosted mode
 
-Debrief works with the user's own Anthropic key out of the box. Hosted mode
-lets people use the app without one: the key stays on a server, users sign in
-with an email link, and every account has a daily budget.
+Debrief works with a free provider or the user's own key out of the box.
+Hosted mode lets you use it on any device without typing a key anywhere: the
+keys stay on a server, you sign in once per device with an email link, and
+the session persists from then on. It is also the only route to the Fish
+Audio voice, which cannot be called from a browser.
 
 It runs on Supabase — Auth for sign-in, two Edge Functions as the proxy, and
-one table for budgets. No conversation content is stored.
+one table for budgets. No conversation content is stored, only token counts.
 
-## Set up
+## What is deployed
 
-1. Create a Supabase project and install the CLI (`npm i -g supabase`).
-2. `supabase link --project-ref <ref>` from the repository root.
-3. Apply the migration: `supabase db push`.
-4. Set the secrets the functions read:
+Project `debrief` (`fhopcfgxdbwcqlpgscgk`, London). The migration and both
+functions are deployed. The project's public identifiers are committed in
+`.env.production` and `.env.development` — they are designed to be shipped in
+the app; every request still carries the signed-in user's token and is
+checked server-side.
 
-       supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
-       supabase secrets set FISH_API_KEY=...            # fish.audio → API keys
-       supabase secrets set FISH_VOICE_ID=...           # optional default library voice
-       supabase secrets set FISH_MODEL=s2.1-pro-free    # or s2.1-pro once the free tier closes
+## Secrets the functions read
 
-5. Deploy: `supabase functions deploy ai` and `supabase functions deploy tts`.
-6. In **Authentication → URL configuration**, set the Site URL to where the
-   app is served and add it to the redirect allow-list (plus
-   `http://localhost:5173` for development). Sign-in emails link back there.
-7. Build the app with the project's URL and publishable key:
+Set these in the dashboard under **Edge Functions → Secrets** (or with
+`supabase secrets set NAME=value` after `supabase link`). Never commit them.
 
-       VITE_SUPABASE_URL=https://<ref>.supabase.co
-       VITE_SUPABASE_ANON_KEY=sb_publishable_...
+| Secret | Purpose |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Pays for the officer and assistant. |
+| `FISH_API_KEY` | Pays for the voice. |
+| `ALLOWED_EMAILS` | Comma-separated list of accounts that are served. Anyone else gets 403 even if they manage to sign up. Set it to your own address for a personal deployment. |
+| `FISH_MODEL` | Optional. `s2.1-pro-free` while Fish keeps the free tier open (the default); `s2.1-pro` otherwise. |
+| `FISH_VOICE_ID` | Optional default library voice; the app's voice setting overrides it. |
 
-   Without these two variables the app hides hosted mode entirely and behaves
-   as before.
+## Sign-in addresses
+
+Under **Authentication → URL configuration** set the Site URL to where the
+app is served and add every address you open it from to the redirect list,
+for example:
+
+    https://<you>.github.io/debrief/**
+    http://localhost:5173/**
+
+The sign-in email links back to the page you signed in from; an address not
+on the list is refused.
+
+## Hosting the app
+
+`.github/workflows/deploy.yml` publishes the production build to GitHub Pages
+on every push to `main`. Enable it once under **Settings → Pages → Source:
+GitHub Actions**. (GitHub's free plan serves Pages for public repositories;
+a private repository needs a paid plan, or use Netlify / Vercel / Cloudflare
+Pages, which import private repositories for free — build command
+`npm run build`, output `dist`.)
 
 ## Budgets
 
 `public.usage_limits` holds one row of limits — per-user AI requests and
 output tokens per day, per-user speech bytes per day, and global daily caps
-that bound the bill however many accounts exist. Edit the row to change them.
-`public.usage_daily` records what each account used; users can read their own
-row, nothing else.
+that bound the bill however many accounts exist. Edit the row to change
+them. `public.usage_daily` records what each account used; users can read
+their own row, nothing else.
 
-## Restricting who can sign in
+## Redeploying a function
 
-Supabase Auth accepts any email by default. To keep the deployment personal,
-disable sign-ups under **Authentication → Providers → Email** after creating
-the accounts you want, or add a `before user created` auth hook that checks
-an allow-list.
+The functions import `../_shared/http.ts`. `supabase functions deploy ai`
+(and `tts`) from the repository root handles that path. When deploying by
+other means, upload `http.ts` next to `index.ts` and import it as `./http.ts`.
