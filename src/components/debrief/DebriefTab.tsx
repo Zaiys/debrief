@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import type { Coach } from "@/features/coach/useCoach";
 import type { Voices } from "@/features/voice/useVoices";
+import { interruptSpeech } from "@/speech";
 import { C, mono } from "@/theme";
 
 import { Eyebrow, MicButton } from "../ui/atoms";
@@ -35,30 +36,6 @@ export function DebriefTab({ coach, voices }: Props) {
       >
         <Eyebrow color={C.accent}>Live debrief — it only asks. You do the explaining.</Eyebrow>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-          {voices.list.length > 0 && (
-            <select
-              value={voices.voiceURI}
-              onChange={(e) => voices.choose(e.target.value, "Understood. Let's continue.")}
-              aria-label="Officer voice"
-              style={{
-                ...mono,
-                fontSize: 10,
-                padding: "6px 8px",
-                border: `1px solid ${C.ink}`,
-                borderRadius: 6,
-                background: C.card,
-                color: C.ink,
-                maxWidth: 170,
-              }}
-            >
-              <option value="">voice: auto (female)</option>
-              {voices.list.map((v) => (
-                <option key={v.voiceURI} value={v.voiceURI}>
-                  {v.name.slice(0, 28)}
-                </option>
-              ))}
-            </select>
-          )}
           <button
             type="button"
             onClick={coach.newSession}
@@ -69,13 +46,7 @@ export function DebriefTab({ coach, voices }: Props) {
           <button
             type="button"
             onClick={() => {
-              if (voices.voiceOut) {
-                try {
-                  window.speechSynthesis.cancel();
-                } catch {
-                  /* no synthesis */
-                }
-              }
+              if (voices.voiceOut) interruptSpeech();
               voices.setVoiceOut(!voices.voiceOut);
             }}
             style={chip({
@@ -131,7 +102,7 @@ export function DebriefTab({ coach, voices }: Props) {
                 }}
               >
                 {m.role === "assistant" && (
-                  <div style={{ ...mono, fontSize: 8, color: C.accent, marginBottom: 4 }}>
+                  <div style={{ ...mono, fontSize: 11, color: C.accent, marginBottom: 4 }}>
                     officer
                   </div>
                 )}
@@ -141,7 +112,7 @@ export function DebriefTab({ coach, voices }: Props) {
           ),
         )}
         {thinking && (
-          <div style={{ ...mono, fontSize: 10, color: C.inkSoft }}>officer is thinking…</div>
+          <div style={{ ...mono, fontSize: 11, color: C.inkSoft }}>officer is thinking…</div>
         )}
         <div ref={endRef} />
       </div>
@@ -254,7 +225,7 @@ export function DebriefTab({ coach, voices }: Props) {
           <span
             style={{
               ...mono,
-              fontSize: 9,
+              fontSize: 11,
               color: coach.gapStatus.startsWith("✓") ? C.ok : C.inkSoft,
             }}
           >

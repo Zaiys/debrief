@@ -282,11 +282,12 @@ export interface AssistantReply {
 // Voice & media
 // ---------------------------------------------------------------------------
 
+/** One selectable voice, whichever engine provides it. */
 export interface VoiceOption {
-  voiceURI: string;
+  /** Engine-specific identifier: a `voiceURI` for the browser, a reference id for Fish Audio. */
+  id: string;
   name: string;
   lang: string;
-  bridged?: boolean;
 }
 
 /** A downscaled photo held in memory for a single vision request. */

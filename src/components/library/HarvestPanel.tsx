@@ -36,7 +36,7 @@ export function HarvestPanel({ session, items, cards }: Props) {
       }}
     >
       <Eyebrow color={C.accent}>Harvest cards — her questions, your answers</Eyebrow>
-      <div style={{ ...mono, fontSize: 8, color: C.inkSoft, marginBottom: 8 }}>
+      <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginBottom: 8 }}>
         tick the questions worth keeping · edit them freely · every answer is written by you, from
         memory
       </div>
@@ -49,7 +49,7 @@ export function HarvestPanel({ session, items, cards }: Props) {
           flexWrap: "wrap",
         }}
       >
-        <span style={{ ...mono, fontSize: 9, color: C.inkSoft }}>cards land on:</span>
+        <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>cards land on:</span>
         {fixed ? (
           <span style={{ fontSize: 13, color: C.ink }}>
             {targets[0]?.text ? targets[0].text.slice(0, 60) : "(note missing)"}
@@ -188,7 +188,7 @@ export function HarvestPanel({ session, items, cards }: Props) {
         <button type="button" onClick={cards.closeHarvest} style={ghost(9)}>
           close
         </button>
-        <span style={{ ...mono, fontSize: 8, color: C.inkSoft }}>
+        <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>
           only ticked questions with your own answer are added
         </span>
       </div>

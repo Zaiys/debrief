@@ -104,14 +104,14 @@ function Queue({ review, exams, nav }: Props) {
       )}
 
       {dueRepair.length > 0 && (
-        <div style={{ ...mono, fontSize: 9, color: C.rec, margin: "4px 0 8px" }}>
+        <div style={{ ...mono, fontSize: 11, color: C.rec, margin: "4px 0 8px" }}>
           repair — blurt first as a pretest, then study your gaps, then blurt again
         </div>
       )}
       {dueRepair.map((r) => (
         <div key={r.key} style={{ ...card, borderLeft: `4px solid ${C.rec}`, marginBottom: 8 }}>
           <div style={{ fontSize: 14, fontWeight: 600 }}>{r.title}</div>
-          <div style={{ ...mono, fontSize: 8, color: C.rec, marginTop: 2 }}>
+          <div style={{ ...mono, fontSize: 11, color: C.rec, marginTop: 2 }}>
             {openGapCount(r)} gap{openGapCount(r) > 1 ? "s" : ""} open{examTag(r)}
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
@@ -137,7 +137,7 @@ function Queue({ review, exams, nav }: Props) {
       ))}
 
       {dueRecall.length > 0 && dueRepair.length > 0 && (
-        <div style={{ ...mono, fontSize: 9, color: C.inkSoft, margin: "14px 0 8px" }}>
+        <div style={{ ...mono, fontSize: 11, color: C.inkSoft, margin: "14px 0 8px" }}>
           recall — you know these, prove it
         </div>
       )}
@@ -151,7 +151,7 @@ function Queue({ review, exams, nav }: Props) {
           }}
         >
           <div style={{ fontSize: 14, fontWeight: 600 }}>{r.title}</div>
-          <div style={{ ...mono, fontSize: 8, color: C.inkSoft, marginTop: 2 }}>
+          <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginTop: 2 }}>
             {r.kind === "decision"
               ? "decision — time to face what happened"
               : (r.kind === "card"
@@ -207,7 +207,7 @@ function Queue({ review, exams, nav }: Props) {
               }}
             >
               <span>{r.title}</span>
-              <span style={{ ...mono, fontSize: 9, flexShrink: 0 }}>{days}d</span>
+              <span style={{ ...mono, fontSize: 11, flexShrink: 0 }}>{days}d</span>
             </div>
           ))}
         </div>
@@ -240,7 +240,7 @@ function ExamsPanel({ exams, onAdd, onRemove }: ExamsProps) {
           style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, fontSize: 13 }}
         >
           <span style={{ flex: 1 }}>{ex.name}</span>
-          <span style={{ ...mono, fontSize: 9, color: C.inkSoft }}>
+          <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>
             {ex.date ? Math.max(0, daysUntil(ex.date)) + "d" : ""}
           </span>
           <button type="button" onClick={() => onRemove(ex.id)} style={ghost(8)}>
@@ -300,7 +300,7 @@ function ActiveReview({ review }: { review: Review }) {
             ? "Card — answer from memory, then check."
             : "Blurt — write everything you remember. No peeking."}
       </Eyebrow>
-      <div style={{ ...mono, fontSize: 10, color: C.inkSoft, marginBottom: 12 }}>{r.title}</div>
+      <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginBottom: 12 }}>{r.title}</div>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
         <textarea
           value={review.draft + (review.speech.interim ? " " + review.speech.interim : "")}
@@ -349,7 +349,7 @@ function ActiveReview({ review }: { review: Review }) {
               {review.hintBusy ? "finding…" : "hint from my material"}
             </button>
             {review.hintCount > 0 && (
-              <span style={{ ...mono, fontSize: 8, color: C.inkSoft }}>
+              <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>
                 hints used: {review.hintCount} — recorded with this review
               </span>
             )}
@@ -360,7 +360,7 @@ function ActiveReview({ review }: { review: Review }) {
               <div style={hintLabel}>quoted from your own material — never an answer</div>
             </div>
           )}
-          <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginBottom: 8 }}>
+          <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginBottom: 8 }}>
             before you look — call it:
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -426,7 +426,7 @@ function ActiveReview({ review }: { review: Review }) {
           </div>
           {isDecision ? (
             <>
-              <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginTop: 12 }}>
+              <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginTop: 12 }}>
                 honest verdict on past-you&apos;s judgment:
               </div>
               <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
@@ -455,7 +455,7 @@ function ActiveReview({ review }: { review: Review }) {
             </>
           ) : (
             <>
-              <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginTop: 12 }}>
+              <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginTop: 12 }}>
                 how did the recall actually feel?
               </div>
               <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>

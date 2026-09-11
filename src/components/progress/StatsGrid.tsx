@@ -16,7 +16,7 @@ const tile = {
   padding: "14px 16px",
 } as const;
 const big = { fontSize: 34, fontWeight: 800, lineHeight: 1 } as const;
-const label = { ...mono, fontSize: 9, marginTop: 6, color: C.inkSoft } as const;
+const label = { ...mono, fontSize: 11, marginTop: 6, color: C.inkSoft } as const;
 
 const rateColor = (v: number | null, good: number) =>
   v === null ? C.inkSoft : v >= good ? C.ok : C.rec;
@@ -42,7 +42,7 @@ export function StatsGrid({
         style={{ background: C.accent, color: C.onAccent, borderRadius: 14, padding: "14px 16px" }}
       >
         <div style={big}>{p.streak}</div>
-        <div style={{ ...mono, fontSize: 9, marginTop: 6, opacity: 0.75 }}>day streak</div>
+        <div style={{ ...mono, fontSize: 11, marginTop: 6, opacity: 0.75 }}>day streak</div>
       </div>
       <div style={tile}>
         <div style={{ ...big, color: C.accent }}>{p.allReviews.length}</div>

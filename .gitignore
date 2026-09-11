@@ -22,3 +22,6 @@ test-results/
 .idea/
 .DS_Store
 Thumbs.db
+
+# set-aside code (the archived iOS shell lives here; not part of the build)
+_archive/

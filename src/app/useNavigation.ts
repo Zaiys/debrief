@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 
-export type Tab = "today" | "coach" | "library" | "stats";
+export type Tab = "today" | "coach" | "library" | "stats" | "settings";
 export type LibrarySub = "notes" | "books" | "map";
 
 export const TABS: ReadonlyArray<{ id: Tab; label: string }> = [
@@ -16,10 +16,13 @@ export const SECTION_IDS = {
   focus: "section-focus",
   capture: "section-capture",
   retro: "section-retro",
+  settings: "section-settings",
+  access: "section-access",
+  accessInput: "access-input",
   captureBox: "capture-box",
 } as const;
 
-export type Section = "review" | "focus" | "capture" | "retro";
+export type Section = "review" | "focus" | "capture" | "retro" | "settings" | "access";
 
 export type Navigation = ReturnType<typeof useNavigation>;
 
@@ -49,6 +52,14 @@ export function useNavigation() {
     setLibrarySub(sub);
   }, []);
 
+  /** Settings → the AI access controls, with the first field focused on desktop. */
+  const goToAccess = useCallback(() => {
+    setTab("settings");
+    scrollTo("access", 200);
+    if (!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) return;
+    setTimeout(() => document.getElementById(SECTION_IDS.accessInput)?.focus(), 700);
+  }, [scrollTo]);
+
   const openInLibrary = useCallback((key: string) => {
     setTab("library");
     setLibrarySub("notes");
@@ -65,6 +76,7 @@ export function useNavigation() {
     scrollTo,
     focusCaptureBox,
     goToLibrary,
+    goToAccess,
     openInLibrary,
   };
 }

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { callClaude, callClaudeStream, extractSay, type MessageRequest } from "@/api/client";
+import {
+  NoAccessError,
+  callClaude,
+  callClaudeStream,
+  extractSay,
+  type MessageRequest,
+} from "@/api/client";
 import { MODELS, WEB_SEARCH_TOOL, assistantSystem } from "@/api/prompts";
 import {
   askedToRemember,
@@ -15,9 +21,8 @@ import { DAY, dayKey } from "@/lib/dates";
 import { noteKey } from "@/lib/keys";
 import { STORAGE_KEYS, readJSON, readString, writeJSON, writeString } from "@/lib/storage";
 import {
-  NativeSpeech,
+  activeEngine,
   createSpeechStream,
-  isNativePlatform,
   setPassiveListening,
   speak,
   speakThen,
@@ -59,6 +64,10 @@ interface Args {
 }
 
 export type Assistant = ReturnType<typeof useAssistant>;
+
+/** Spoken when a turn needs the model and no key or account is configured. */
+const NO_ACCESS_SAY =
+  "I can hear you, but I can't think yet — there's no AI access set up. Open Settings, then AI access, and add a key or sign in.";
 
 const SENTENCE_END = /[.!?]["')’]?\s/g;
 const AMBIENT_MAX_BACKOFF_MS = 12_000;
@@ -113,8 +122,6 @@ export function useAssistant({
     orbClean,
     wakeWord,
     assistantName,
-    voiceURI,
-    bargeInOn,
   } = store;
 
   // --- orb state ----------------------------------------------------------------
@@ -122,7 +129,6 @@ export function useAssistant({
   const [thinking, setThinking] = useState(false);
   const [note, setNote] = useState("");
   const [say, setSay] = useState("");
-  const [diag, setDiag] = useState("");
   const [msgs, setMsgs] = useState<ChatMessage[]>([]);
 
   // --- listening ----------------------------------------------------------------
@@ -160,29 +166,21 @@ export function useAssistant({
     speechRef.current = speech;
   }, [speech]);
 
-  useEffect(() => {
-    if (!open) return;
-    const show = (msg: string) => setDiag(msg);
-    if (isNativePlatform()) {
-      NativeSpeech.available()
-        .then(({ available }) => show("native plugin: registered · available=" + available))
-        .catch((e: unknown) =>
-          show(
-            "native plugin: NOT registered (" + (e instanceof Error ? e.message : String(e)) + ")",
-          ),
-        );
-    } else {
-      show(
-        "web speech api: " +
-          (window.SpeechRecognition || window.webkitSpeechRecognition ? "present" : "absent"),
-      );
-    }
+  /** One line for the diagnostics strip under the orb. */
+  const diag = useMemo(() => {
+    const recognition =
+      typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition)
+        ? "present"
+        : "absent";
+    return `web speech api: ${recognition} · voice: ${activeEngine()?.id ?? "none"}`;
+    // The engine is configured before the first render that opens the orb; recompute on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const voice: OrbVoice = useMemo(
     () => ({
-      speakThenListen: (text) => speakThen(text, voiceURI, () => speechRef.current?.start()),
-      speakOnly: (text) => speak(text, voiceURI),
+      speakThenListen: (text) => speakThen(text, () => speechRef.current?.start()),
+      speakOnly: (text) => speak(text),
       stopListening: () => speechRef.current?.stop(),
       setThinking,
       showSay: (text) => {
@@ -190,7 +188,7 @@ export function useAssistant({
       },
       setNote,
     }),
-    [voiceURI, orbClean],
+    [orbClean],
   );
 
   // --- tutor threads -------------------------------------------------------------
@@ -221,7 +219,7 @@ export function useAssistant({
   const route = useCallback(
     (intent: OpenTarget, sayText: string | null, opts: { start?: boolean } = {}) => {
       speech.stop();
-      if (sayText) speak(sayText, voiceURI);
+      if (sayText) speak(sayText);
       setOpen(false);
       switch (intent) {
         case "dump":
@@ -257,7 +255,7 @@ export function useAssistant({
           break;
       }
     },
-    [speech, voiceURI, nav, clearCapture, focus],
+    [speech, nav, clearCapture, focus],
   );
 
   /** Silently close the orb and enter the app. */
@@ -371,7 +369,7 @@ export function useAssistant({
               );
               persist(workingItems);
               results.push(
-                `rebuild nudge set for ${step.days === 1 ? "tomorrow" : "in " + step.days + " days"}${store.notifOn ? "" : " — notifications are off"}`,
+                `rebuild nudge set for ${step.days === 1 ? "tomorrow" : "in " + step.days + " days"}`,
               );
               break;
             }
@@ -390,7 +388,7 @@ export function useAssistant({
       }
       return { results, failures, lastKey };
     },
-    [items, links, archive, persist, persistLinks, scout, focus, route, store.notifOn],
+    [items, links, archive, persist, persistLinks, scout, focus, route],
   );
 
   // --- a conversational turn ---------------------------------------------------------
@@ -431,12 +429,11 @@ export function useAssistant({
         const { text: sayPart } = extractSay(partial);
         if (!sayPart) return;
         if (!box.stream) {
-          box.stream = createSpeechStream(voiceURI, () => {
+          box.stream = createSpeechStream(() => {
             if (streamDone.cb) streamDone.cb();
             else streamDone.fired = true;
           });
           setThinking(false);
-          if (bargeInOn) void speech.start(); // barge-in: listen while she talks
         }
         box.streamedSay = sayPart.slice(0, 2000);
         const pending = box.streamedSay.slice(box.spokenUpto);
@@ -511,6 +508,11 @@ export function useAssistant({
           }
         }
       } catch (e) {
+        if (e instanceof NoAccessError) {
+          // Nothing to retry: say what is missing rather than asking them to repeat themselves.
+          sayText = NO_ACCESS_SAY;
+          over = true;
+        }
         setNote("err: " + (e instanceof Error ? e.message : String(e)));
       }
 
@@ -531,17 +533,14 @@ export function useAssistant({
         s.end();
         if (streamDone.fired && !over) void speech.start();
       } else if (over) {
-        speak(sayText, voiceURI); // model-signalled closure: sign-off spoken once, mic stays closed
+        speak(sayText); // model-signalled closure: sign-off spoken once, mic stays closed
       } else {
-        speakThen(sayText, voiceURI, () => void speech.start());
-        if (bargeInOn) void speech.start();
+        speakThen(sayText, () => void speech.start());
       }
     },
     [
       speech,
       msgs,
-      voiceURI,
-      bargeInOn,
       archive.allEntries,
       userName,
       items,
@@ -564,7 +563,7 @@ export function useAssistant({
       // End of the loop — commands and natural closers alike: one sign-off, mic stays closed.
       if (isCloser(t)) {
         speech.stop();
-        speak(SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)], voiceURI);
+        speak(SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)]);
         return;
       }
       // A visual was offered: a yes draws it, anything else withdraws the offer.
@@ -636,7 +635,6 @@ export function useAssistant({
     },
     [
       speech,
-      voiceURI,
       visual,
       vision,
       scout,
@@ -690,7 +688,7 @@ export function useAssistant({
       setPassive(false); // tap during ambient listening → go active
       speech.stop();
     }
-    // The first tap of the day delivers the morning brief and doubles as the iOS TTS-permission gesture.
+    // The first tap of the day delivers the morning brief; it is also the user gesture browsers require before audio may play.
     const today = dayKey(Date.now());
     let brief: string | null = null;
     if (readString(STORAGE_KEYS.lastBrief) !== today) {
@@ -704,10 +702,10 @@ export function useAssistant({
     if (flag) markFlagSpoken(flag.id);
     if (!orbClean && (brief || flag)) setSay(g);
     if (!speech.supported) {
-      speak(g, voiceURI);
+      speak(g);
       return;
     }
-    speakThen(g, voiceURI, () => void speech.start());
+    speakThen(g, () => void speech.start());
   }, [
     speech,
     setPassive,
@@ -719,12 +717,11 @@ export function useAssistant({
     flagLog,
     markFlagSpoken,
     orbClean,
-    voiceURI,
   ]);
 
   // --- ambient (wake-word) mode ----------------------------------------------------------------
-  // Recognition runs continuously listening only for the name. iOS drops sessions
-  // periodically, so this is a self-healing loop with exponential backoff.
+  // Recognition runs continuously listening only for the name. Browsers drop long
+  // sessions periodically, so this is a self-healing loop with exponential backoff.
   const [appVisible, setAppVisible] = useState(
     typeof document === "undefined" || document.visibilityState === "visible",
   );
@@ -774,15 +771,6 @@ export function useAssistant({
     // speech.start/stop are stable; re-run on the observable state only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ambientWanted, thinking, speaking, speech.listening, speech.supported, speech.micError]);
-
-  // Stay awake while ambient is wanted; release otherwise.
-  useEffect(() => {
-    if (!isNativePlatform()) return;
-    NativeSpeech.setIdleTimerDisabled({ disabled: !!ambientWanted }).catch(() => {});
-    return () => {
-      NativeSpeech.setIdleTimerDisabled({ disabled: false }).catch(() => {});
-    };
-  }, [ambientWanted]);
 
   // Backgrounding mid-session: stop passive immediately (the loop restarts it on return).
   useEffect(() => {

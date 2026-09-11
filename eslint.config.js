@@ -6,7 +6,17 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "ios", "node_modules", "playwright-report", "test-results", "dev-dist"] },
+  {
+    ignores: [
+      "dist",
+      "dev-dist",
+      "node_modules",
+      "playwright-report",
+      "test-results",
+      "supabase",
+      "_archive",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

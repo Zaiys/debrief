@@ -1,20 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { STORAGE_KEYS } from "@/lib/storage";
 import { applyTheme } from "@/theme";
 import type { Backup, Book, Exam, FocusEntry, Item, Link, Session } from "@/types";
 
-import { onOff, text, usePersistedJSON, usePersistedSetting } from "./usePersisted";
+import { numberIn, onOff, text, usePersistedJSON, usePersistedSetting } from "./usePersisted";
 
 export type CheckpointMode = "optional" | "required";
+export type TtsEngineChoice = "browser" | "fish";
+
+const speedCodec = numberIn(0.5, 2, 1);
 
 const DEFAULT_ASSISTANT_NAME = "Echo";
-const TIME_RE = /^\d{1,2}:\d{2}$/;
-
-const clockTime = (fallback: string) => ({
-  parse: (raw: string) => (TIME_RE.test(raw) ? raw : fallback),
-  serialize: (v: string) => (TIME_RE.test(v) ? v : fallback),
-});
 
 const isArrayOf = <T>(v: unknown, guard: (x: unknown) => boolean): v is T[] =>
   Array.isArray(v) && v.every(guard);
@@ -48,38 +45,17 @@ export function useDebriefStore() {
     "optional",
     text,
   );
-  const [orbClean, setOrbClean] = usePersistedSetting(STORAGE_KEYS.orbClean, true, onOff);
+  const [orbClean, setOrbClean] = usePersistedSetting(STORAGE_KEYS.orbClean, false, onOff);
   const [wakeWord, setWakeWord] = usePersistedSetting(STORAGE_KEYS.wakeWord, false, onOff);
   const [assistantName, setAssistantNameRaw] = usePersistedSetting(
     STORAGE_KEYS.assistantName,
     DEFAULT_ASSISTANT_NAME,
     text,
   );
-  const [notifOn, setNotifOn] = usePersistedSetting(STORAGE_KEYS.notifications, false, onOff);
-  const morningCodec = useMemo(() => clockTime("08:30"), []);
-  const eveningCodec = useMemo(() => clockTime("20:00"), []);
-  const [notifMorningTime, setNotifMorningTime] = usePersistedSetting(
-    STORAGE_KEYS.notifMorning,
-    "08:30",
-    morningCodec,
-  );
-  const [notifEveningTime, setNotifEveningTime] = usePersistedSetting(
-    STORAGE_KEYS.notifEvening,
-    "20:00",
-    eveningCodec,
-  );
-  const [notifStreakRescue, setNotifStreakRescue] = usePersistedSetting(
-    STORAGE_KEYS.notifRescue,
-    true,
-    onOff,
-  );
-  const [voiceCardDismissedRaw, setVoiceCardDismissedRaw] = usePersistedSetting(
-    STORAGE_KEYS.voiceCard,
-    "",
-    text,
-  );
   const [voiceURI, setVoiceURI] = usePersistedSetting(STORAGE_KEYS.voice, "", text);
-  const [bargeInOn, setBargeInOn] = usePersistedSetting(STORAGE_KEYS.bargeIn, false, onOff);
+  const [ttsEngineRaw, setTtsEngineRaw] = usePersistedSetting(STORAGE_KEYS.ttsEngine, "", text);
+  const [fishVoiceId, setFishVoiceIdRaw] = usePersistedSetting(STORAGE_KEYS.fishVoice, "", text);
+  const [fishSpeed, setFishSpeed] = usePersistedSetting(STORAGE_KEYS.fishSpeed, 1, speedCodec);
 
   const themeDark = themeName === "dark";
   useEffect(() => {
@@ -105,10 +81,13 @@ export function useDebriefStore() {
     (v: CheckpointMode) => setCheckpointModeRaw(v),
     [setCheckpointModeRaw],
   );
-  const voiceCardDismissed = voiceCardDismissedRaw === "dismissed";
-  const setVoiceCardDismissed = useCallback(
-    () => setVoiceCardDismissedRaw("dismissed"),
-    [setVoiceCardDismissedRaw],
+  /** Unset means "the best engine available", which the voice layer resolves. */
+  const ttsEngine: TtsEngineChoice | "" =
+    ttsEngineRaw === "fish" || ttsEngineRaw === "browser" ? ttsEngineRaw : "";
+  const setTtsEngine = useCallback((v: TtsEngineChoice) => setTtsEngineRaw(v), [setTtsEngineRaw]);
+  const setFishVoiceId = useCallback(
+    (v: string) => setFishVoiceIdRaw((v || "").trim().slice(0, 64)),
+    [setFishVoiceIdRaw],
   );
 
   // --- status line ----------------------------------------------------------
@@ -203,19 +182,13 @@ export function useDebriefStore() {
     setWakeWord,
     assistantName,
     setAssistantName,
-    notifOn,
-    setNotifOn,
-    notifMorningTime,
-    setNotifMorningTime,
-    notifEveningTime,
-    setNotifEveningTime,
-    notifStreakRescue,
-    setNotifStreakRescue,
-    voiceCardDismissed,
-    setVoiceCardDismissed,
     voiceURI,
     setVoiceURI,
-    bargeInOn,
-    setBargeInOn,
+    ttsEngine,
+    setTtsEngine,
+    fishVoiceId,
+    setFishVoiceId,
+    fishSpeed,
+    setFishSpeed,
   };
 }

@@ -92,7 +92,7 @@ export function CapturePanel({
 
       {capture.decisionMode && (
         <div style={{ ...card, marginTop: 10, padding: "10px 12px" }}>
-          <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginBottom: 6 }}>
+          <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginBottom: 6 }}>
             the box above = the decision &amp; situation. below = your honest prediction:
           </div>
           <textarea
@@ -134,7 +134,7 @@ export function CapturePanel({
             >
               {capture.checking ? "reviewing…" : "⚖ check it first"}
             </button>
-            <span style={{ ...mono, fontSize: 9, color: C.inkSoft }}>face it in:</span>
+            <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>face it in:</span>
             {HORIZONS.map(([d, l]) => {
               const on = capture.horizonDays === d;
               return (
@@ -218,7 +218,7 @@ export function CapturePanel({
               }}
             >
               <span
-                style={{ ...mono, fontSize: 9, color: i.status === "rebuilt" ? C.ok : C.inkSoft }}
+                style={{ ...mono, fontSize: 11, color: i.status === "rebuilt" ? C.ok : C.inkSoft }}
               >
                 {i.status === "rebuilt" ? "✓ rebuilt" : "raw — research it, then rebuild"}
               </span>
@@ -319,14 +319,14 @@ function SnapPanel({ vision, items }: { vision: Vision; items: Item[] }) {
                 flexWrap: "wrap",
               }}
             >
-              <span style={{ ...mono, fontSize: 8, color: C.inkSoft }}>slide text files to:</span>
+              <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>slide text files to:</span>
               <select
                 value={vision.snapTarget}
                 onChange={(e) => vision.setSnapTarget(e.target.value)}
                 aria-label="Note to file slide text into"
                 style={{
                   ...mono,
-                  fontSize: 9,
+                  fontSize: 11,
                   padding: "5px 8px",
                   border: `1px solid ${C.line}`,
                   borderRadius: 6,

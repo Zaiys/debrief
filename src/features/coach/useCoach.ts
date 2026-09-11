@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 
-import { callClaude } from "@/api/client";
+import { NoAccessError, callClaude } from "@/api/client";
 import { COACH_SYSTEM, MODELS, WEB_SEARCH_TOOL } from "@/api/prompts";
 import { runGapExtraction } from "@/engine/gaps";
 import { chapterKey, isChapterKey, isNoteKey, noteKey } from "@/lib/keys";
@@ -11,6 +11,17 @@ import type { ChatMessage, Item, Session, SessionMode } from "@/types";
 import type { HintResult } from "../hints/useMaterialHints";
 import { buildDigest, memoryBlockFor } from "./context";
 import { HINT_USED_MARKER, chapterCheckpointSeed, debriefSeed, noteCheckpointSeed } from "./seeds";
+
+/**
+ * What the officer says when a turn could not reach the model. A missing key
+ * is a setup problem, not a dropped connection, and is worded as such.
+ */
+const failureReply = (e: unknown, resume: string): string => {
+  if (e instanceof NoAccessError) {
+    return `I can't run a debrief without AI access — ${e.message}. Then ${resume.charAt(0).toLowerCase() + resume.slice(1)}`;
+  }
+  return `Connection dropped. ${resume} err: ${e instanceof Error ? e.message : String(e)}`;
+};
 
 interface Args {
   store: DebriefStore;
@@ -162,12 +173,7 @@ export function useCoach({ store, speakReply, show, fetchHint }: Args) {
       } catch (e) {
         finalMsgs = [
           ...next,
-          {
-            role: "assistant",
-            content:
-              "Connection dropped. Repeat your last point. err: " +
-              (e instanceof Error ? e.message : String(e)),
-          },
+          { role: "assistant", content: failureReply(e, "Repeat your last point.") },
         ];
         setMsgs(finalMsgs);
       }
@@ -198,9 +204,7 @@ export function useCoach({ store, speakReply, show, fetchHint }: Args) {
           ...first,
           {
             role: "assistant",
-            content:
-              "Connection dropped. Start from the top — what is it, in your own words? err: " +
-              (e instanceof Error ? e.message : String(e)),
+            content: failureReply(e, "Start from the top — what is it, in your own words?"),
           },
         ];
         setMsgs(finalMsgs);

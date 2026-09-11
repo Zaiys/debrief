@@ -47,7 +47,8 @@ interface ChipOptions {
   bg?: string;
   /** Text colour when it differs from the border colour. */
   fg?: string;
-  size?: 8 | 9 | 10;
+  /** Text size; anything under 10 renders at 10 so chips stay legible on phones. */
+  size?: 8 | 9 | 10 | 11;
   padding?: string;
   border?: string;
   radius?: number;
@@ -64,7 +65,7 @@ export const chip = ({
   radius = 6,
 }: ChipOptions = {}): CSSProperties => ({
   ...mono,
-  fontSize: size,
+  fontSize: Math.max(10, size),
   padding,
   border: border ?? `1px solid ${color}`,
   background: bg,
@@ -74,9 +75,9 @@ export const chip = ({
 });
 
 /** Accent-filled chip. */
-export const chipSolid = (size: 9 | 10 = 9, padding = "7px 14px"): CSSProperties => ({
+export const chipSolid = (size: 9 | 10 | 11 = 10, padding = "7px 14px"): CSSProperties => ({
   ...mono,
-  fontSize: size,
+  fontSize: Math.max(10, size),
   padding,
   border: "none",
   background: C.accent,
@@ -86,9 +87,9 @@ export const chipSolid = (size: 9 | 10 = 9, padding = "7px 14px"): CSSProperties
 });
 
 /** Accent-tinted chip. */
-export const chipTint = (size: 8 | 9 | 10 = 10, padding = "6px 12px"): CSSProperties => ({
+export const chipTint = (size: 8 | 9 | 10 | 11 = 10, padding = "6px 12px"): CSSProperties => ({
   ...mono,
-  fontSize: size,
+  fontSize: Math.max(10, size),
   padding,
   border: `1px solid ${C.accent}`,
   background: C.accentSoft,
@@ -98,9 +99,9 @@ export const chipTint = (size: 8 | 9 | 10 = 10, padding = "6px 12px"): CSSProper
 });
 
 /** Borderless text button. */
-export const ghost = (size: 8 | 9 | 10 = 9, color: string = C.inkSoft): CSSProperties => ({
+export const ghost = (size: 8 | 9 | 10 | 11 = 10, color: string = C.inkSoft): CSSProperties => ({
   ...mono,
-  fontSize: size,
+  fontSize: Math.max(10, size),
   background: "transparent",
   border: "none",
   color,
@@ -144,7 +145,7 @@ export const quote: CSSProperties = {
   whiteSpace: "pre-wrap",
 };
 
-export const hintLabel: CSSProperties = { ...mono, fontSize: 8, color: C.inkSoft, marginTop: 4 };
+export const hintLabel: CSSProperties = { ...mono, fontSize: 11, color: C.inkSoft, marginTop: 4 };
 
 export const row: CSSProperties = {
   display: "flex",
@@ -156,7 +157,7 @@ export const row: CSSProperties = {
 /** A toggle pair / segmented control, highlighted when selected. */
 export const segment = (selected: boolean): CSSProperties => ({
   ...mono,
-  fontSize: 10,
+  fontSize: 11,
   padding: "6px 12px",
   borderRadius: 6,
   cursor: "pointer",
@@ -165,4 +166,13 @@ export const segment = (selected: boolean): CSSProperties => ({
   color: selected ? C.onAccent : C.inkSoft,
 });
 
-export const settingNote: CSSProperties = { ...mono, fontSize: 8, color: C.inkSoft, maxWidth: 320 };
+/** Explanatory sentence next to a control: readable prose, never small caps. */
+export const settingNote: CSSProperties = {
+  fontSize: 12,
+  lineHeight: 1.5,
+  color: C.inkSoft,
+  maxWidth: 360,
+};
+
+/** A short helper line under a field or heading. */
+export const helpText: CSSProperties = { fontSize: 12, lineHeight: 1.5, color: C.inkSoft };

@@ -52,14 +52,18 @@ export function Eyebrow({ children, color = C.inkSoft }: EyebrowProps) {
   return <div style={{ ...mono, fontSize: 11, color, marginBottom: 6 }}>{children}</div>;
 }
 
-interface ToggleProps<T extends string | boolean> {
+interface ToggleProps<T extends string | number | boolean> {
   value: T;
   options: ReadonlyArray<readonly [label: string, value: T]>;
   onChange: (v: T) => void;
 }
 
 /** Segmented control used throughout the settings panel. */
-export function Toggle<T extends string | boolean>({ value, options, onChange }: ToggleProps<T>) {
+export function Toggle<T extends string | number | boolean>({
+  value,
+  options,
+  onChange,
+}: ToggleProps<T>) {
   return (
     <>
       {options.map(([label, v]) => {
@@ -71,7 +75,7 @@ export function Toggle<T extends string | boolean>({ value, options, onChange }:
             onClick={() => onChange(v)}
             style={{
               ...mono,
-              fontSize: 10,
+              fontSize: 11,
               padding: "6px 12px",
               borderRadius: 6,
               cursor: "pointer",

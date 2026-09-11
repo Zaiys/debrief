@@ -1,0 +1,8 @@
+# Supabase CLI configuration for the hosted functions.
+# The project ref is set with `supabase link --project-ref <ref>`.
+
+[functions.ai]
+verify_jwt = true
+
+[functions.tts]
+verify_jwt = true

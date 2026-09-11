@@ -5,7 +5,9 @@ import { Header } from "@/components/layout/Header";
 import { LibraryTab } from "@/components/library/LibraryTab";
 import { OrbLanding } from "@/components/orb/OrbLanding";
 import { ProgressTab } from "@/components/progress/ProgressTab";
+import { SettingsView } from "@/components/settings/SettingsView";
 import { TodayTab } from "@/components/today/TodayTab";
+import { useAccount } from "@/features/account/useAccount";
 import { useAssistant } from "@/features/assistant/useAssistant";
 import { useBooks } from "@/features/books/useBooks";
 import { useCapture } from "@/features/capture/useCapture";
@@ -20,13 +22,12 @@ import { useRebuild } from "@/features/rebuild/useRebuild";
 import { useResearchScout } from "@/features/research/useResearchScout";
 import { useReview } from "@/features/review/useReview";
 import { useVoices } from "@/features/voice/useVoices";
-import { setBargeIn, setTtsListener, speak } from "@/speech";
+import { setTtsListener, speak } from "@/speech";
 import { useDebriefStore } from "@/store/useDebriefStore";
 import { C, mono } from "@/theme";
 import type { Item } from "@/types";
 
 import { useNavigation } from "./app/useNavigation";
-import { useNotificationSync } from "./app/useNotificationSync";
 import { useNow } from "./app/useNow";
 
 /**
@@ -38,22 +39,20 @@ export default function App() {
   const nav = useNavigation();
   const now = useNow();
 
-  // Global speech indicators. Barge-in is a module-level switch inside the speech layer.
+  // Global speaking indicator, driven by the speech layer.
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => {
     setTtsListener(setSpeaking);
     return () => setTtsListener(null);
   }, []);
-  useEffect(() => {
-    setBargeIn(store.bargeInOn);
-  }, [store.bargeInOn]);
 
-  const voices = useVoices({ store, refreshTrigger: nav.tab === "stats" });
+  const account = useAccount();
+  const voices = useVoices({ store, account, refreshTrigger: nav.tab === "stats" });
   const announce = useCallback(
     (text: string) => {
-      if (voices.voiceOut) speak(text, store.voiceURI);
+      if (voices.voiceOut) speak(text);
     },
-    [voices.voiceOut, store.voiceURI],
+    [voices.voiceOut],
   );
 
   const focus = useFocusTimer({
@@ -112,16 +111,6 @@ export default function App() {
     speaking,
   });
 
-  const notifications = useNotificationSync({
-    store,
-    nav,
-    reviewables: review.reviewables,
-    streak: progress.streak,
-    loggedToday: progress.loggedToday,
-    weekly: progress.weekly,
-    closeOrb: assistant.diveIn,
-  });
-
   const removeItem = useCallback(
     (item: Item) => store.persist(store.items.filter((x) => x.id !== item.id)),
     [store],
@@ -146,13 +135,18 @@ export default function App() {
     >
       <OrbLanding
         assistant={assistant}
-        voices={voices}
         assistantName={store.assistantName}
         userName={store.userName}
         saveName={store.saveName}
         orbClean={store.orbClean}
         wakeWord={store.wakeWord}
         speaking={speaking}
+        themeDark={store.themeDark}
+        aiReady={account.ready}
+        onSetupAi={() => {
+          assistant.diveIn();
+          nav.goToAccess();
+        }}
       />
 
       <Header
@@ -164,6 +158,7 @@ export default function App() {
         themeDark={store.themeDark}
         onToggleTheme={store.toggleTheme}
         onOpenAssistant={assistant.reopen}
+        onOpenSettings={() => nav.setTab("settings")}
       />
 
       <main
@@ -180,7 +175,7 @@ export default function App() {
       >
         <div style={{ maxWidth: 720, margin: "0 auto", display: "flex", flexDirection: "column" }}>
           {store.saveNote && (
-            <div role="status" style={{ ...mono, fontSize: 10, color: C.rec, marginBottom: 12 }}>
+            <div role="status" style={{ ...mono, fontSize: 11, color: C.rec, marginBottom: 12 }}>
               {store.saveNote}
             </div>
           )}
@@ -200,6 +195,10 @@ export default function App() {
               onRebuild={rebuild.open}
               onDebrief={coach.startSession}
               onRemove={removeItem}
+              hasAnything={
+                store.items.length > 0 || store.books.length > 0 || store.sessions.length > 0
+              }
+              onTalk={assistant.reopen}
             />
           )}
           {nav.tab === "coach" && <DebriefTab coach={coach} voices={voices} />}
@@ -227,10 +226,16 @@ export default function App() {
               store={store}
               progress={progress}
               reviewables={review.reviewables}
-              voices={voices}
               booksFinished={shelf.finishedCount}
               pagesRead={shelf.pagesRead}
-              onEnableNotifications={(v) => void notifications.enable(v)}
+            />
+          )}
+          {nav.tab === "settings" && (
+            <SettingsView
+              store={store}
+              voices={voices}
+              account={account}
+              version={__APP_VERSION__}
             />
           )}
         </div>

@@ -83,7 +83,7 @@ export function EntryCard(props: EntryCardProps) {
           color: C.ink,
         }}
       >
-        <span style={{ ...mono, fontSize: 8, color: C.inkSoft, marginRight: 8 }}>{e.kind}</span>
+        <span style={{ ...mono, fontSize: 11, color: C.inkSoft, marginRight: 8 }}>{e.kind}</span>
         <span style={{ fontSize: 14, fontWeight: 600 }}>{e.title}</span>
         {e.kind === "note" && e.item.taught && <Tag color={C.rec}>taught by AI</Tag>}
         {e.kind === "note" && e.item.visual && <Tag color={C.rec}>diagram shown</Tag>}
@@ -241,11 +241,11 @@ export function EntryCard(props: EntryCardProps) {
 }
 
 function Tag({ color, children }: { color: string; children: React.ReactNode }) {
-  return <span style={{ ...mono, fontSize: 8, color, marginLeft: 8 }}>{children}</span>;
+  return <span style={{ ...mono, fontSize: 11, color, marginLeft: 8 }}>{children}</span>;
 }
 
 function Notice({ color, children }: { color: string; children: React.ReactNode }) {
-  return <div style={{ ...mono, fontSize: 9, color, marginBottom: 8 }}>{children}</div>;
+  return <div style={{ ...mono, fontSize: 11, color, marginBottom: 8 }}>{children}</div>;
 }
 
 function Body({ entry: e }: { entry: Entry }) {
@@ -303,7 +303,7 @@ function NoteMeta({ item, exams, archive }: NoteMetaProps) {
   return (
     <>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
-        <span style={{ ...mono, fontSize: 9, color: C.inkSoft }}>topic:</span>
+        <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>topic:</span>
         <input
           list="debrief-topics"
           value={draft ?? item.topic ?? ""}
@@ -320,7 +320,7 @@ function NoteMeta({ item, exams, archive }: NoteMetaProps) {
           aria-label="Topic"
           style={{
             ...mono,
-            fontSize: 10,
+            fontSize: 11,
             padding: "5px 8px",
             border: `1px solid ${C.line}`,
             borderRadius: 6,
@@ -337,7 +337,7 @@ function NoteMeta({ item, exams, archive }: NoteMetaProps) {
       </div>
       {exams.length > 0 && (
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
-          <span style={{ ...mono, fontSize: 9, color: C.inkSoft }}>exam:</span>
+          <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>exam:</span>
           <select
             value={item.examId || ""}
             onChange={(ev) =>
@@ -346,7 +346,7 @@ function NoteMeta({ item, exams, archive }: NoteMetaProps) {
             aria-label="Exam"
             style={{
               ...mono,
-              fontSize: 10,
+              fontSize: 11,
               padding: "5px 8px",
               border: `1px solid ${C.line}`,
               borderRadius: 6,

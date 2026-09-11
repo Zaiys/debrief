@@ -20,22 +20,22 @@ export function RebuildPanel({ rebuild, active, onDebrief }: Props) {
         Rebuild — from memory, in your own words. No peeking, no AI.
       </Eyebrow>
       {active.taught && (
-        <div style={{ ...mono, fontSize: 9, color: C.rec, marginBottom: 8 }}>
+        <div style={{ ...mono, fontSize: 11, color: C.rec, marginBottom: 8 }}>
           taught by AI — verify against a real source, then rebuild from memory
         </div>
       )}
       {active.visual && (
-        <div style={{ ...mono, fontSize: 9, color: C.rec, marginBottom: 8 }}>
+        <div style={{ ...mono, fontSize: 11, color: C.rec, marginBottom: 8 }}>
           she showed you a diagram — REDRAW it from memory when you rebuild. Sketch it from memory
           first — on paper or in your head — then write.
         </div>
       )}
       {active.researchMap && (
-        <div style={{ ...mono, fontSize: 9, color: C.accent, marginBottom: 8 }}>
+        <div style={{ ...mono, fontSize: 11, color: C.accent, marginBottom: 8 }}>
           research map — read the sources, then rebuild
         </div>
       )}
-      <div style={{ ...mono, fontSize: 10, color: C.inkSoft, marginBottom: 14 }}>
+      <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginBottom: 14 }}>
         Topic: {active.text.slice(0, 60)}
         {active.text.length > 60 ? "…" : ""}
       </div>

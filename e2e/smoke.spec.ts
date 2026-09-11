@@ -24,7 +24,7 @@ test.describe("shell", () => {
     await expect(page.getByRole("button", { name: "Talk to the assistant" })).toBeVisible();
     await page.getByRole("button", { name: "Dive in" }).click();
     await expect(page.getByText("Quick capture — no organising, no formatting")).toBeVisible();
-    await expect(page.getByText("All clear")).toBeVisible();
+    await expect(page.getByText("How Debrief works")).toBeVisible();
   });
 
   test("every tab renders", async ({ page }) => {
@@ -43,9 +43,19 @@ test.describe("shell", () => {
 
   test("settings are reachable before any data exists", async ({ page }) => {
     await enterApp(page);
-    await page.getByRole("button", { name: "04 Progress" }).click();
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
     await expect(page.getByLabel("Anthropic API key")).toBeVisible();
     await expect(page.getByRole("button", { name: /export backup/ })).toBeVisible();
+  });
+
+  test("the landing points a new user at AI access and the link lands on the key field", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /Set it up/ }).click();
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await expect(page.getByLabel("Anthropic API key")).toBeVisible();
   });
 
   test("theme toggle flips the document theme and persists", async ({ page }) => {
@@ -159,7 +169,7 @@ test.describe("backup", () => {
   test("export produces a JSON file with every collection", async ({ page }) => {
     await enterApp(page);
     await capture(page, "Export me");
-    await page.getByRole("button", { name: "04 Progress" }).click();
+    await page.getByRole("button", { name: "Settings" }).click();
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: /export backup/ }).click();
     const file = await download;

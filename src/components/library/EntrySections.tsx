@@ -45,7 +45,7 @@ export function SourcesSection({ item, cards }: SourcesProps) {
       {(item.sources || []).map((src, si) => (
         <div key={si} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
           <span style={{ fontSize: 13, color: C.ink, flex: 1 }}>📎 {src.name}</span>
-          <span style={{ ...mono, fontSize: 8, color: C.inkSoft }}>
+          <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>
             {Math.round(src.text.length / 1000)}k chars
           </span>
           <button type="button" onClick={() => cards.removeSource(item, si)} style={ghost(8)}>
@@ -146,7 +146,7 @@ export function CardsSection({ item, cards }: SourcesProps) {
       {(item.cards || []).map((c) => (
         <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
           <span style={{ fontSize: 13, color: C.ink, flex: 1 }}>▸ {c.q}</span>
-          <span style={{ ...mono, fontSize: 8, color: C.inkSoft }}>
+          <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>
             lvl {Math.max(0, c.sr?.idx || 0) + 1}
           </span>
           <button type="button" onClick={() => cards.removeCard(item, c.id)} style={ghost(8)}>
@@ -386,7 +386,7 @@ export function GapsSection({ entry, archive, gaps }: GapsProps) {
         );
       })}
       {gaps.note && (
-        <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginLeft: 28 }}>{gaps.note}</div>
+        <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginLeft: 28 }}>{gaps.note}</div>
       )}
     </div>
   );
@@ -427,7 +427,7 @@ export function HistorySection({ entry, items, archive, coach, cards }: HistoryP
                 color: C.ink,
               }}
             >
-              <span style={{ ...mono, fontSize: 8, color: bl.ok ? C.ok : C.rec, marginRight: 6 }}>
+              <span style={{ ...mono, fontSize: 11, color: bl.ok ? C.ok : C.rec, marginRight: 6 }}>
                 blurt · {bl.ok ? "got it" : "struggled"}
               </span>
               {new Date(bl.ts).toLocaleDateString()}
@@ -465,7 +465,7 @@ export function HistorySection({ entry, items, archive, coach, cards }: HistoryP
                 color: C.ink,
               }}
             >
-              <span style={{ ...mono, fontSize: 8, color: C.accent, marginRight: 6 }}>
+              <span style={{ ...mono, fontSize: 11, color: C.accent, marginRight: 6 }}>
                 {s.mode || "debrief"}
               </span>
               {new Date(s.ts).toLocaleDateString()}

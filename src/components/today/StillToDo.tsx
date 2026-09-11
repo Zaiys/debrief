@@ -80,7 +80,7 @@ export function StillToDo({ items, dueNow, gapsOpen, streak, noticedFlag, nav }:
             ))
           )}
           {noticedFlag && (
-            <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginTop: 6 }}>
+            <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginTop: 6 }}>
               noticed: {noticedFlag}
             </div>
           )}
@@ -96,7 +96,7 @@ export function StillToDo({ items, dueNow, gapsOpen, streak, noticedFlag, nav }:
           >
             {streak}
           </div>
-          <div style={{ ...mono, fontSize: 8, color: C.inkSoft }}>day streak</div>
+          <div style={{ ...mono, fontSize: 11, color: C.inkSoft }}>day streak</div>
         </div>
       </div>
     </section>

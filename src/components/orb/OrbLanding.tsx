@@ -1,24 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { microCopy } from "@/features/assistant/briefing";
 import type { Assistant } from "@/features/assistant/useAssistant";
-import type { Voices } from "@/features/voice/useVoices";
 import { BRAND, C, mono } from "@/theme";
 import type { OpenTarget } from "@/types";
 
 import { FilePicker } from "../ui/atoms";
 import { chip, ghost } from "../ui/styles";
-import { VoiceCard } from "../voice/VoiceCard";
+import type { OrbState } from "./drive";
+import { Orb } from "./Orb";
 
 interface Props {
   assistant: Assistant;
-  voices: Voices;
   assistantName: string;
   userName: string;
   saveName: (name: string) => void;
   orbClean: boolean;
   wakeWord: boolean;
   speaking: boolean;
+  themeDark: boolean;
+  /** Whether the assistant can reach the model right now (key saved or signed in). */
+  aiReady: boolean;
+  /** Jump to Settings → AI access. */
+  onSetupAi: () => void;
 }
 
 const QUICK_ROUTES: ReadonlyArray<[OpenTarget, string, string]> = [
@@ -31,24 +35,63 @@ const QUICK_ROUTES: ReadonlyArray<[OpenTarget, string, string]> = [
 ];
 
 const HELP =
-  'ask anything — she knows your notes · "dump …" · "start a timer" · "rebuild" · "library"';
+  'Ask anything — she knows your notes. Try "dump …", "start a timer", "rebuild" or "library". Hold Space to talk.';
 
 /** The full-screen voice landing: tap the orb to talk, or dive straight into the app. */
 export function OrbLanding({
   assistant,
-  voices,
   assistantName,
   userName,
   saveName,
   orbClean,
   wakeWord,
   speaking,
+  themeDark,
+  aiReady,
+  onSetupAi,
 }: Props) {
   const [nameDraft, setNameDraft] = useState("");
   const { speech, vision, visual } = assistant;
+  const { listening, start: startListening, stop: stopListening } = speech;
+
+  // Hold Space to talk while the orb is up: down opens the mic, up commits.
+  // Ignored while typing, so the name field and dictation boxes keep their spaces.
+  useEffect(() => {
+    if (!assistant.open) return;
+    const typing = (t: EventTarget | null) =>
+      t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat || typing(e.target)) return;
+      e.preventDefault();
+      if (!listening) void startListening();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || typing(e.target)) return;
+      e.preventDefault();
+      if (listening) stopListening();
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  }, [assistant.open, listening, startListening, stopListening]);
+
   if (!assistant.open) return null;
 
   const active = speech.listening || speaking;
+  const orbState: OrbState = assistant.thinking
+    ? "thinking"
+    : speaking
+      ? "speaking"
+      : speech.micError === "blocked"
+        ? "error"
+        : assistant.ambientListening
+          ? "ambient"
+          : speech.listening
+            ? "listening"
+            : "idle";
   const status = assistant.thinking
     ? "thinking…"
     : speaking
@@ -81,69 +124,51 @@ export function OrbLanding({
       >
         DEBRIEF<span style={{ color: BRAND }}>.</span>
       </h1>
-      <div style={{ ...mono, fontSize: 10, color: C.inkSoft, marginTop: 6 }}>
+      <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginTop: 6 }}>
         Explain it or you don&apos;t know it
       </div>
 
-      <div style={{ position: "relative", marginTop: 44 }}>
-        {speaking && (
-          <>
-            <div
-              style={{
-                position: "absolute",
-                inset: -12,
-                borderRadius: "50%",
-                border: `3px dashed ${BRAND}`,
-                animation: "spin 8s linear infinite",
-                pointerEvents: "none",
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                inset: -24,
-                borderRadius: "50%",
-                border: `1px solid ${BRAND}`,
-                animation: "ringPulse 1.5s ease-in-out infinite",
-                pointerEvents: "none",
-              }}
-            />
-          </>
-        )}
-        <button
-          type="button"
-          onClick={assistant.tap}
-          aria-label="Talk to the assistant"
-          style={{
-            width: 190,
-            height: 190,
-            borderRadius: "50%",
-            border: `2px solid ${active ? BRAND : C.ink}`,
-            background: C.card,
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            animation: assistant.ambientListening
-              ? "ambientPulse 3s ease-in-out infinite"
-              : speech.listening
-                ? "pulse 1.4s infinite"
-                : "breathe 4.5s ease-in-out infinite",
-          }}
-        >
+      <div style={{ marginTop: 36 }}>
+        <Orb state={orbState} dark={themeDark} onClick={assistant.tap}>
           <span
             style={{
               ...mono,
-              fontSize: 10,
+              fontSize: 11,
               color: active || assistant.thinking ? BRAND : C.inkSoft,
             }}
           >
             {status}
           </span>
-        </button>
+        </Orb>
       </div>
 
-      <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginTop: 16, maxWidth: 360 }}>
+      {!aiReady && (
+        <button
+          type="button"
+          onClick={onSetupAi}
+          style={{
+            marginTop: 18,
+            padding: "10px 16px",
+            borderRadius: 10,
+            border: `1px solid ${BRAND}`,
+            background: C.card,
+            color: C.ink,
+            fontSize: 13,
+            lineHeight: 1.5,
+            maxWidth: 380,
+            textAlign: "left",
+            cursor: "pointer",
+          }}
+        >
+          <span style={{ ...mono, fontSize: 11, color: BRAND, display: "block", marginBottom: 2 }}>
+            one thing before she can think
+          </span>
+          She can hear you, but answering needs AI access — add your key or sign in.{" "}
+          <span style={{ color: BRAND, fontWeight: 700 }}>Set it up →</span>
+        </button>
+      )}
+
+      <div style={{ fontSize: 13, color: C.inkSoft, marginTop: 16, maxWidth: 360 }}>
         {microCopy(new Date().getHours())}
       </div>
       {assistant.dayAction && (
@@ -208,7 +233,7 @@ export function OrbLanding({
               border: `1px solid ${C.line}`,
             }}
           />
-          <span style={{ ...mono, fontSize: 8, color: BRAND }}>
+          <span style={{ ...mono, fontSize: 11, color: BRAND }}>
             photo ready — ask your question out loud
           </span>
           <button type="button" onClick={vision.clearPending} style={ghost(9)}>
@@ -216,8 +241,6 @@ export function OrbLanding({
           </button>
         </div>
       )}
-
-      <VoiceCard {...voices} />
 
       {visual.visual && visual.visualUrl && (
         <div
@@ -260,7 +283,7 @@ export function OrbLanding({
             <span
               style={{
                 ...mono,
-                fontSize: 8,
+                fontSize: 11,
                 color: visual.visual.domain === "learning" ? C.rec : C.inkSoft,
                 marginLeft: "auto",
               }}
@@ -276,8 +299,7 @@ export function OrbLanding({
       {wakeWord && (
         <div
           style={{
-            ...mono,
-            fontSize: 8,
+            fontSize: 12,
             color: assistant.ambientListening ? BRAND : C.inkSoft,
             marginTop: 10,
           }}
@@ -288,11 +310,11 @@ export function OrbLanding({
         </div>
       )}
 
-      {!orbClean && (
+      {(!speech.supported || speech.micError) && (
         <div
           style={{
             ...mono,
-            fontSize: 9,
+            fontSize: 11,
             color: C.inkSoft,
             marginTop: 10,
             maxWidth: 360,
@@ -307,12 +329,11 @@ export function OrbLanding({
       {orbClean ? (
         <div
           style={{
-            ...mono,
-            fontSize: 9,
+            fontSize: 12,
             color: C.inkSoft,
             marginTop: 22,
             maxWidth: 360,
-            lineHeight: 1.8,
+            lineHeight: 1.7,
           }}
         >
           {HELP}
@@ -337,12 +358,11 @@ export function OrbLanding({
       ) : (
         <div
           style={{
-            ...mono,
-            fontSize: 9,
+            fontSize: 12,
             color: C.inkSoft,
             marginTop: 22,
             maxWidth: 360,
-            lineHeight: 1.8,
+            lineHeight: 1.7,
           }}
         >
           {HELP}
@@ -350,18 +370,25 @@ export function OrbLanding({
       )}
 
       {speech.micError === "blocked" && (
-        <div style={{ ...mono, fontSize: 9, color: C.rec, marginTop: 12, maxWidth: 340 }}>
-          microphone blocked in this environment — tap a chip below, she&apos;ll still talk
+        <div style={{ fontSize: 13, color: C.rec, marginTop: 12, maxWidth: 340 }}>
+          The microphone is blocked in this browser — tap a chip below; she&apos;ll still talk.
         </div>
       )}
       {assistant.note && (
-        <div style={{ ...mono, fontSize: 9, color: C.ok, marginTop: 12, maxWidth: 340 }}>
-          {assistant.note}
+        <div
+          style={{
+            fontSize: 13,
+            color: assistant.note.startsWith("err:") ? C.rec : C.ok,
+            marginTop: 12,
+            maxWidth: 360,
+          }}
+        >
+          {assistant.note.replace(/^err: /, "")}
         </div>
       )}
       {speech.micError === "no-speech" && (
-        <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginTop: 12 }}>
-          didn&apos;t catch anything — tap the orb and try again
+        <div style={{ fontSize: 13, color: C.inkSoft, marginTop: 12 }}>
+          Didn&apos;t catch anything — tap the orb and try again.
         </div>
       )}
 
@@ -398,7 +425,7 @@ export function OrbLanding({
             justifyContent: "center",
           }}
         >
-          <span style={{ ...mono, fontSize: 9, color: C.inkSoft }}>what should she call you?</span>
+          <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>what should she call you?</span>
           <input
             value={nameDraft}
             onChange={(e) => setNameDraft(e.target.value)}
@@ -422,7 +449,7 @@ export function OrbLanding({
             onClick={() => saveName(nameDraft)}
             style={{
               ...mono,
-              fontSize: 9,
+              fontSize: 11,
               padding: "7px 12px",
               border: "none",
               background: C.accent,
@@ -436,8 +463,9 @@ export function OrbLanding({
         </div>
       )}
       {!speech.supported && (
-        <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginTop: 16, opacity: 0.7 }}>
-          this browser has no speech recognition — tap an option, she&apos;ll still talk
+        <div style={{ fontSize: 13, color: C.inkSoft, marginTop: 16, maxWidth: 360 }}>
+          This browser has no speech recognition (Chrome and Edge do) — tap an option; she&apos;ll
+          still talk.
         </div>
       )}
     </div>

@@ -36,7 +36,7 @@ export function FocusPanel({ focus }: Props) {
           textAlign: "center",
         }}
       >
-        <div style={{ ...mono, fontSize: 10, color: isFocus ? C.accent : C.ok }}>
+        <div style={{ ...mono, fontSize: 11, color: isFocus ? C.accent : C.ok }}>
           {isFocus ? "FOCUS BLOCK" : "BREAK — step away from the screen"}
         </div>
         <div
@@ -147,7 +147,7 @@ export function FocusPanel({ focus }: Props) {
                 textAlign: "center",
               }}
             />
-            <span style={{ ...mono, fontSize: 9, color: C.inkSoft }}>min</span>
+            <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>min</span>
           </div>
         </div>
       </div>
@@ -186,7 +186,7 @@ export function FocusPanel({ focus }: Props) {
             )}
           </div>
         </div>
-        <div style={{ ...mono, fontSize: 10, color: C.inkSoft, textAlign: "right" }}>
+        <div style={{ ...mono, fontSize: 11, color: C.inkSoft, textAlign: "right" }}>
           {focus.todayBlocks.reduce((s, f) => s + f.mins, 0)} min today
           <br />
           {focus.totalMins} min all-time

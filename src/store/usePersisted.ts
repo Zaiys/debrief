@@ -50,3 +50,12 @@ export const onOff: Codec<boolean> = {
 };
 
 export const text: Codec<string> = { parse: (raw) => raw, serialize: (v) => v };
+
+/** A finite number clamped to a range; anything unparseable reads as `fallback`. */
+export const numberIn = (min: number, max: number, fallback: number): Codec<number> => ({
+  parse: (raw) => {
+    const n = Number(raw);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  },
+  serialize: (v) => String(v),
+});

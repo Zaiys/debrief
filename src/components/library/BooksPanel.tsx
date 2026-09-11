@@ -112,7 +112,7 @@ function Shelf({ books, shelf }: Props) {
             >
               <div style={{ flex: 1, minWidth: 180 }}>
                 <div style={{ fontSize: 14, fontWeight: 700 }}>{r.title}</div>
-                <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginTop: 2 }}>
+                <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginTop: 2 }}>
                   {[r.author, r.year, r.publisher, r.pages ? r.pages + "p" : ""]
                     .filter(Boolean)
                     .join(" · ")}
@@ -160,7 +160,7 @@ function Shelf({ books, shelf }: Props) {
                   }}
                 >
                   <div style={{ fontSize: 15, fontWeight: 700 }}>{b.title}</div>
-                  <div style={{ ...mono, fontSize: 9, color: C.inkSoft, marginTop: 3 }}>
+                  <div style={{ ...mono, fontSize: 11, color: C.inkSoft, marginTop: 3 }}>
                     {b.author ? b.author + " — " : ""}
                     {b.chapters.length} chapter recap{b.chapters.length === 1 ? "" : "s"}
                     {b.meta?.pages ? ` · ${b.progress || 0}/${b.meta.pages}p` : ""}
@@ -230,7 +230,7 @@ function BookDetail({
         </button>
       </div>
       <h2 style={{ margin: "0 0 2px", fontSize: 22, fontWeight: 800 }}>{book.title}</h2>
-      <div style={{ ...mono, fontSize: 10, color: C.inkSoft }}>
+      <div style={{ ...mono, fontSize: 11, color: C.inkSoft }}>
         {[
           book.author,
           book.meta?.year,
@@ -285,7 +285,7 @@ function BookDetail({
               <span
                 style={{
                   ...mono,
-                  fontSize: 10,
+                  fontSize: 11,
                   color: pct >= 100 ? C.ok : C.accent,
                   marginLeft: "auto",
                 }}
@@ -441,7 +441,7 @@ function BookDetail({
           Save recap
         </button>
         {shelf.recapBlocked && (
-          <div style={{ ...mono, fontSize: 9, color: C.rec, marginTop: 6 }}>
+          <div style={{ ...mono, fontSize: 11, color: C.rec, marginTop: 6 }}>
             blocked — take the checkpoint drill on the last recap first (checkpoints are set to
             required in Progress)
           </div>

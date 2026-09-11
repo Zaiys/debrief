@@ -1,6 +1,6 @@
 dist
 dev-dist
-ios
+_archive
 node_modules
 package-lock.json
 playwright-report

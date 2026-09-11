@@ -7,6 +7,7 @@ import type { Exam, Item } from "@/types";
 
 import { CapturePanel } from "./CapturePanel";
 import { FocusPanel } from "./FocusPanel";
+import { GettingStarted } from "./GettingStarted";
 import { ReviewPanel } from "./ReviewPanel";
 import { StillToDo } from "./StillToDo";
 
@@ -24,6 +25,9 @@ interface Props {
   onRebuild: (id: number) => void;
   onDebrief: (item: Item) => void;
   onRemove: (item: Item) => void;
+  /** Whether anything has been saved yet, in any collection. */
+  hasAnything: boolean;
+  onTalk: () => void;
 }
 
 /** Sections are rendered in DOM order but displayed by `order`: to-do, review, focus, capture. */
@@ -32,14 +36,18 @@ export function TodayTab(props: Props) {
     props;
   return (
     <>
-      <StillToDo
-        items={items}
-        dueNow={review.dueNow}
-        gapsOpen={gapsOpen}
-        streak={streak}
-        noticedFlag={noticedFlag}
-        nav={nav}
-      />
+      {props.hasAnything ? (
+        <StillToDo
+          items={items}
+          dueNow={review.dueNow}
+          gapsOpen={gapsOpen}
+          streak={streak}
+          noticedFlag={noticedFlag}
+          nav={nav}
+        />
+      ) : (
+        <GettingStarted nav={nav} onTalk={props.onTalk} />
+      )}
       <CapturePanel
         capture={capture}
         vision={vision}

@@ -11,6 +11,7 @@ interface Props {
   themeDark: boolean;
   onToggleTheme: () => void;
   onOpenAssistant: () => void;
+  onOpenSettings: () => void;
 }
 
 /** Wordmark, live indicators, the assistant and theme buttons, and the tab bar. */
@@ -23,7 +24,19 @@ export function Header({
   themeDark,
   onToggleTheme,
   onOpenAssistant,
+  onOpenSettings,
 }: Props) {
+  const iconButton = (active = false) =>
+    ({
+      ...mono,
+      fontSize: 11,
+      padding: "6px 12px",
+      border: `1px solid ${active ? C.ink : C.line}`,
+      borderRadius: 999,
+      background: active ? C.ink : "transparent",
+      color: active ? C.bg : C.inkSoft,
+      cursor: "pointer",
+    }) as const;
   return (
     <header style={{ flexShrink: 0, padding: "calc(24px + env(safe-area-inset-top)) 20px 0" }}>
       <div style={{ maxWidth: 720, margin: "0 auto" }}>
@@ -87,44 +100,33 @@ export function Header({
               </span>
             )}
           </h1>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ ...mono, fontSize: 10, color: C.inkSoft }}>
-              Explain it or you don&apos;t know it
-            </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
               type="button"
               onClick={onOpenAssistant}
-              title="Assistant"
+              title="Talk to the assistant"
               aria-label="Open the assistant"
-              style={{
-                ...mono,
-                fontSize: 10,
-                padding: "5px 11px",
-                border: `1px solid ${C.line}`,
-                borderRadius: 999,
-                background: "transparent",
-                color: BRAND,
-                cursor: "pointer",
-              }}
+              style={{ ...iconButton(), color: BRAND, borderColor: BRAND }}
             >
-              ◉
+              ◉ talk
             </button>
             <button
               type="button"
               onClick={onToggleTheme}
               title="Toggle light/dark"
-              style={{
-                ...mono,
-                fontSize: 10,
-                padding: "5px 11px",
-                border: `1px solid ${C.line}`,
-                borderRadius: 999,
-                background: "transparent",
-                color: C.inkSoft,
-                cursor: "pointer",
-              }}
+              style={iconButton()}
             >
               {themeDark ? "☀ light" : "☾ dark"}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title="Settings"
+              aria-label="Settings"
+              aria-current={tab === "settings" ? "page" : undefined}
+              style={iconButton(tab === "settings")}
+            >
+              ⚙ settings
             </button>
           </div>
         </div>
@@ -149,7 +151,7 @@ export function Header({
               aria-current={tab === t.id ? "page" : undefined}
               style={{
                 ...mono,
-                fontSize: 10,
+                fontSize: 11,
                 flex: 1,
                 padding: "10px 6px",
                 cursor: "pointer",

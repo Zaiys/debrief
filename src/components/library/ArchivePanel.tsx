@@ -3,6 +3,7 @@ import type { MaterialHints } from "@/features/hints/useMaterialHints";
 import { C, mono } from "@/theme";
 
 import { Eyebrow } from "../ui/atoms";
+import { EmptyState } from "../ui/EmptyState";
 import { chipTint, ghost, hintLabel, quote } from "../ui/styles";
 import { EntryCard, type EntryCardProps } from "./EntryCard";
 
@@ -111,7 +112,7 @@ export function ArchivePanel(props: Props) {
                 borderBottom: `1px solid ${C.line}`,
               }}
             >
-              <span style={{ ...mono, fontSize: 8, color: C.inkSoft, marginRight: 8 }}>
+              <span style={{ ...mono, fontSize: 11, color: C.inkSoft, marginRight: 8 }}>
                 {sg.kind}
               </span>
               <span style={{ fontSize: 13 }}>{sg.title}</span>
@@ -122,10 +123,10 @@ export function ArchivePanel(props: Props) {
 
       <div style={{ marginTop: 14 }}>
         {archive.allEntries.length === 0 && (
-          <p style={{ color: C.inkSoft, fontSize: 14 }}>
-            Nothing archived yet — dumps, rebuilds, chapter recaps and debrief chats all land here
-            automatically.
-          </p>
+          <EmptyState title="Your library fills itself">
+            Everything you dump, rebuild, recap or debrief lands here on its own, grouped by topic
+            and searchable. Start on Today with one thought, or add the book you&apos;re reading.
+          </EmptyState>
         )}
         {archive.allEntries.length > 0 && archive.filtered.length === 0 && (
           <p style={{ color: C.inkSoft, fontSize: 14 }}>No matches — try a different word.</p>

@@ -31,7 +31,7 @@ The rule is not only a prompt. The application enforces it wherever the model co
 - Hints and "ask my material" quote your own notes verbatim; the prompts forbid outside knowledge, and the result is labelled as a quote in the interface.
 - The assistant's actions come from a closed vocabulary (`dump`, `research`, `link`, `nudge`, `timer`, `open`) validated in code. Unknown steps are dropped and reported, never guessed at.
 - Diagrams the assistant draws are ephemeral, sanitised SVG, allowed in the learning domain only inside a tutor thread, and the related note is flagged so you redraw the diagram from memory.
-- Proactive flags, the daily brief and every notification are templates over counts and your own titles — nothing generated.
+- Proactive flags and the daily brief are templates over counts and your own titles — nothing generated.
 
 ## Voice and manner
 

@@ -1,10 +1,10 @@
 /**
  * Module-level speech state shared between recognition and synthesis.
  *
- * Recognition must know when the app is speaking (so it never hears itself),
- * whether barge-in is allowed, and whether it is in passive wake-word mode.
- * Synthesis owns the "currently speaking" flag and the supersede hook that
- * lets a new utterance or a user interruption cancel the previous one.
+ * Recognition must know when the app is speaking (so it never hears itself)
+ * and whether it is in passive wake-word mode. Synthesis owns the "currently
+ * speaking" flag and the supersede hook that lets a new utterance or a user
+ * interruption cancel the previous one.
  */
 
 let ttsActive = false;
@@ -19,17 +19,6 @@ export const setTtsActive = (v: boolean) => {
 export const setTtsListener = (fn: ((active: boolean) => void) | null) => {
   ttsListener = fn;
 };
-
-/**
- * Barge-in (experimental): keep recognition open while speaking, relying on
- * iOS voice-processing echo cancellation; user speech supersedes playback.
- * Default off — the mute-while-speaking guard stays unless the user opts in.
- */
-let bargeIn = false;
-export const setBargeIn = (v: boolean) => {
-  bargeIn = !!v;
-};
-export const isBargeIn = () => bargeIn;
 
 /**
  * Passive (wake-word) mode: recognition runs, but partial results are only
@@ -52,10 +41,3 @@ export const setSupersede = (fn: (() => void) | null) => {
 export const interruptSpeech = () => {
   supersede?.();
 };
-
-/** Voice identifiers only the native synthesiser can play. */
-export let bridgeVoiceIds = new Set<string>();
-export const setBridgeVoiceIds = (ids: Set<string>) => {
-  bridgeVoiceIds = ids;
-};
-export const isBridgedVoice = (uri: string) => bridgeVoiceIds.has(uri);

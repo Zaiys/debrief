@@ -1,18 +1,9 @@
-import { getApiKey } from "@/lib/storage";
 import type { ImagePayload, Role } from "@/types";
 
 import { MODELS, VISION_SYSTEM, visualSystem, type DiagramPalette } from "./prompts";
+import { resolveAccess } from "./provider";
 
-const ENDPOINT = "https://api.anthropic.com/v1/messages";
-const API_VERSION = "2023-06-01";
-
-/** Thrown before any network call when no key is configured. */
-export class NoApiKeyError extends Error {
-  constructor() {
-    super("no-key");
-    this.name = "NoApiKeyError";
-  }
-}
+export { NoAccessError } from "./provider";
 
 export type MessageContent = string | ContentBlock[];
 
@@ -44,14 +35,6 @@ interface MessageResponse {
   stop_reason?: string;
 }
 
-const headers = () => ({
-  "Content-Type": "application/json",
-  "x-api-key": getApiKey(),
-  "anthropic-version": API_VERSION,
-  // The key belongs to the user and never leaves their device except to this endpoint.
-  "anthropic-dangerous-direct-browser-access": "true",
-});
-
 const textOf = (blocks: ContentBlock[] | undefined): string =>
   (blocks ?? [])
     .filter((b): b is TextBlock => b.type === "text")
@@ -67,12 +50,12 @@ const textOf = (blocks: ContentBlock[] | undefined): string =>
  * up to a small number of rounds, so callers always receive prose.
  */
 export async function callClaude(body: MessageRequest): Promise<string> {
-  if (!getApiKey()) throw new NoApiKeyError();
+  const access = await resolveAccess();
   let messages = body.messages;
   for (let round = 0; round < 4; round++) {
-    const res = await fetch(ENDPOINT, {
+    const res = await fetch(access.aiUrl, {
       method: "POST",
-      headers: headers(),
+      headers: access.headers,
       body: JSON.stringify({ ...body, messages }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
@@ -90,29 +73,18 @@ export interface StreamResult {
   stop: string;
 }
 
-declare global {
-  interface Window {
-    /** The original WebKit fetch, preserved by Capacitor when its HTTP plugin patches `fetch`. */
-    CapacitorWebFetch?: typeof fetch;
-  }
-}
-
 /**
- * Streaming variant of {@link callClaude}.
- *
- * Capacitor's patched `fetch` buffers whole responses, so streaming uses the
- * original WebKit fetch it preserves. Throws on any failure so the caller can
- * fall back to the buffered path.
+ * Streaming variant of {@link callClaude}. Throws on any failure so the caller
+ * can fall back to the buffered path.
  */
 export async function callClaudeStream(
   body: MessageRequest,
   onText?: (soFar: string) => void,
 ): Promise<StreamResult> {
-  if (!getApiKey()) throw new NoApiKeyError();
-  const rawFetch = window.CapacitorWebFetch || window.fetch;
-  const res = await rawFetch(ENDPOINT, {
+  const access = await resolveAccess();
+  const res = await fetch(access.aiUrl, {
     method: "POST",
-    headers: headers(),
+    headers: access.headers,
     body: JSON.stringify({ ...body, stream: true }),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);

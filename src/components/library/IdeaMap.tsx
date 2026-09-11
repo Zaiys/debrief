@@ -69,7 +69,7 @@ export function IdeaMap({ archive, links, onOpen }: Props) {
                   y={n.y - 15}
                   textAnchor="middle"
                   style={{
-                    fontSize: 10,
+                    fontSize: 11,
                     fill: C.ink,
                     fontFamily: "ui-monospace, Menlo, monospace",
                   }}
@@ -83,7 +83,7 @@ export function IdeaMap({ archive, links, onOpen }: Props) {
           <div
             style={{
               ...mono,
-              fontSize: 9,
+              fontSize: 11,
               color: C.inkSoft,
               padding: "4px 8px 6px",
               display: "flex",

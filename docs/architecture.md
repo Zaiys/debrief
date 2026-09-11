@@ -1,6 +1,6 @@
 # Architecture
 
-Debrief is a React 18 single-page app written in TypeScript, built with Vite, and wrapped with Capacitor for iOS. There is no backend: data lives in `localStorage`, and the AI features call the Anthropic Messages API directly from the client with the user's own key.
+Debrief is a React 18 single-page app written in TypeScript, built with Vite and installable as a PWA. Data lives in `localStorage`. The AI features reach the Anthropic Messages API either directly with the user's own key or through a small hosted proxy (Supabase Edge Functions, see `supabase/`), which also provides a synthesised voice.
 
 ## Layout
 
@@ -14,6 +14,7 @@ src/
 
   api/
     client.ts              callClaude (buffered + streaming), vision and diagram calls, JSON helpers
+    provider.ts            which endpoint and credentials a request uses: own key or hosted account
     prompts.ts             every system prompt and the model identifiers
 
   engine/                  pure logic, fully unit-tested
@@ -24,16 +25,21 @@ src/
     assistant.ts           reply parsing, action validation, utterance classifiers
 
   lib/                     small dependency-free helpers (dates, entry keys, storage, image, svg)
-  speech/                  recognition (web + native), synthesis, shared speech state
+  speech/                  recognition, the text-to-speech engines, shared speech state
+  audio/                   the microphone loudness meter the orb reads while listening
   store/                   persistence: usePersisted primitives and the app store
-  notifications.ts         iOS local notifications
 
-  app/                     cross-cutting hooks: navigation, the shared clock, notification sync
+  app/                     cross-cutting hooks: navigation, the shared clock
   features/                one folder per feature; each exports a hook that owns its state
     capture/  rebuild/  review/  coach/  books/  library/  hints/  research/
-    focus/  progress/  voice/  assistant/  notes/
-  components/              presentational components, grouped by tab
-    layout/  today/  debrief/  library/  progress/  orb/  voice/  ui/
+    focus/  progress/  voice/  account/  assistant/  notes/
+  components/              presentational components, grouped by view
+    layout/  today/  debrief/  library/  progress/  settings/  orb/  ui/
+
+supabase/
+  functions/ai             streaming passthrough to the Messages API, with per-user budgets
+  functions/tts            Fish Audio synthesis, one sentence per request
+  migrations/              the usage tables and budget functions
 ```
 
 ### How the layers relate
@@ -41,7 +47,7 @@ src/
 - **`engine/` and `lib/`** know nothing about React. They take plain data and return plain data, which is why they carry most of the unit tests.
 - **`store/`** owns everything that is persisted. `useDebriefStore` exposes the collections (`items`, `books`, `sessions`, `links`, `focusLog`, `exams`) with a `persist*` setter for each, plus the user's settings.
 - **`features/*`** are hooks that own one feature's state and expose a small API. They receive the store and, where needed, other features' APIs as arguments. Dependencies point one way: `hints → coach → review/books → assistant`. The assistant is the only hook that sees most of the others, because the voice interface can drive everything.
-- **`components/*`** are presentational. Each tab receives exactly the feature objects it renders; nothing reaches into the store directly except the settings panel.
+- **`components/*`** are presentational. Each view receives exactly the feature objects it renders; nothing reaches into the store directly except the settings view.
 - **`App.tsx`** is the only place hooks are composed. The order there is the dependency order.
 
 Two cross-cutting values are created once in `App` and threaded through: `now` (from `useNow`, refreshed each minute, so due-ness and streaks are computed consistently) and `speaking` (the global text-to-speech indicator).
@@ -73,17 +79,27 @@ Export and restore (`Progress → backup`) serialise the `Backup` type. Restore 
 
 ## The model boundary
 
-`api/client.ts` is the only module that talks to the API. Calls carry the user's key from settings (or a build-time key for personal builds) with the direct-browser-access header. A turn that pauses on a web search is resumed until prose arrives. The assistant streams its reply and starts speaking sentence by sentence as soon as the `"say"` field opens, falling back to the buffered path on any failure.
+`api/client.ts` is the only module that talks to the model, and `api/provider.ts` decides where. In **own-key** mode requests go straight to Anthropic with the key from settings (or a build-time key for personal builds) and the direct-browser-access header. In **hosted** mode — offered only when the build carries `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` — the user signs in by email and requests go to the `ai` Edge Function with their session token; the function checks the daily budget, forwards with the server's key and streams the reply back byte for byte. The request body is identical either way. A turn that pauses on a web search is resumed until prose arrives. The assistant streams its reply and starts speaking sentence by sentence as soon as the `"say"` field opens, falling back to the buffered path on any failure.
 
 Everything the model returns is treated as untrusted input: JSON is parsed defensively, actions are validated against a closed vocabulary, SVG is sanitised, and study material is filed rather than summarised regardless of what the reply says. See [design.md](design.md) for the rules these mechanisms enforce.
 
 ## Speech
 
-`speech/recognition.ts` exposes `useSpeech(onFinal)`; every dictation field owns one instance. In the browser it wraps `webkitSpeechRecognition`; in the iOS app it routes through the Capacitor plugin, where a single "owner" token stops one utterance landing in every field at once. `speech/synthesis.ts` handles playback (web `speechSynthesis` or the native bridge for voices the webview cannot see), the mute-while-speaking guard, optional barge-in, and streamed playback. Shared flags live in `speech/state.ts`.
+`speech/recognition.ts` exposes `useSpeech(onFinal)` over the Web Speech API; every dictation field owns one instance. Playback goes through `speech/engine.ts`, which owns the current engine and voice, the "app is speaking" flag, the echo guard before the mic reopens, supersession, and back-to-back sentence streaming. Engines implement one method — `speak` for a single utterance — plus optional `prefetch` and `level` hooks. Two exist: `speech/browser.ts` (the browser's `speechSynthesis`) and `speech/fish.ts` (Fish Audio via the hosted `tts` function, one MP3 per sentence, decoded and played through Web Audio; each queued sentence is fetched ahead so playback is gap-free, and any failure falls back to the browser voice for that utterance). `useVoices` resolves which engine applies — the hosted voice whenever hosted mode is signed in, unless pinned to the browser — and pushes the persisted settings into the engine layer, so callers say `speak(text)` and nothing else. Shared flags live in `speech/state.ts`.
+
+## The orb
+
+`components/orb/Orb.tsx` draws the assistant on a canvas: a paper core in a ring of ink particles that breathes at rest, draws inward while listening, churns while thinking and flares outward while speaking. Its motion model is `components/orb/drive.ts`, which is pure and unit-tested: a level in 0..1 passes through an envelope with instant attack and geometric decay (raw levels strobe), and states outside speaking/listening ignore the level entirely. The level comes from the active speech engine's `level()` while speaking (real RMS from Fish playback; word-boundary pulses from the browser engine, or nothing) and from `audio/micLevel.ts` while listening; when no measurement exists a syllable-rate cadence stands in. The landing also supports hold-Space-to-talk.
+
+## Views and navigation
+
+Four numbered tabs (Today, Debrief, Library, Progress) plus Settings, reached from the header rather than the tab bar. The orb landing sits over everything until the user dives in; the header's "talk" button brings it back. `app/useNavigation.ts` owns the current tab and the jumps other features make (`goToLibrary`, `openInLibrary`, `goToAccess`, `scrollTo`); scroll targets are element ids from `SECTION_IDS`.
+
+Empty states teach rather than apologise: `components/ui/EmptyState.tsx` renders a title, a sentence, optional numbered steps and actions, and is used on Today (the three-step loop, until the first note exists), the Library archive and Progress. Settings is built from `SettingSection` / `SettingRow` (`components/settings/SettingRow.tsx`): a label, the control, and a note in plain sentences underneath.
 
 ## Styling
 
-Colours are CSS custom properties defined in `styles/global.css` and switched by `data-theme` on `<html>`; `theme.ts` exposes `C` (the `var(--…)` references) for inline style objects and the raw palettes for the two places a real colour value is needed (canvas export, the diagram palette sent to the model). Components use inline style objects with a small set of shared fragments in `components/ui/styles.ts`; there is no CSS framework.
+Colours are CSS custom properties defined in `styles/global.css` and switched by `data-theme` on `<html>`; `theme.ts` exposes `C` (the `var(--…)` references) for inline style objects and the raw palettes for the two places a real colour value is needed (canvas export, the diagram palette sent to the model). Components use inline style objects with a small set of shared fragments in `components/ui/styles.ts`; there is no CSS framework. Type scale: the mono small-caps style (`mono` in `theme.ts`) is for short labels — eyebrows, chips, tabs — and never goes below 11 px; explanations and notes are sentence-case sans at 12–13 px (`helpText`, `settingNote`); body copy is 13–15 px.
 
 ## Testing
 

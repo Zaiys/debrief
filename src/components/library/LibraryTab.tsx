@@ -64,7 +64,7 @@ export function LibraryTab(props: Props) {
             aria-current={sub === id ? "page" : undefined}
             style={{
               ...mono,
-              fontSize: 10,
+              fontSize: 11,
               padding: "7px 16px",
               borderRadius: 999,
               cursor: "pointer",

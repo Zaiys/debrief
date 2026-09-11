@@ -41,7 +41,7 @@ export function DayBars({ days, height, barHeight }: BarsProps) {
               height: Math.max(4, (d.n / max) * barHeight),
             }}
           />
-          <span style={{ ...mono, fontSize: 7, color: C.inkSoft }}>{d.label}</span>
+          <span style={{ ...mono, fontSize: 11, color: C.inkSoft }}>{d.label}</span>
         </div>
       ))}
     </div>
@@ -90,7 +90,7 @@ function Pair({ label, a, b, unit }: PairProps) {
         style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: C.inkSoft }}
       >
         <span>{label}</span>
-        <span style={{ ...mono, fontSize: 9, color: C.ink }}>
+        <span style={{ ...mono, fontSize: 11, color: C.ink }}>
           {fmt(a)} <span style={{ color: C.inkSoft }}>· last {fmt(b)}</span>
         </span>
       </div>
@@ -114,7 +114,7 @@ interface RetroProps {
 /** The weekly retrospective: the last 7 days against the 7 before, in counts. */
 export function WeeklyRetro({ weekly, streak, longestStreak }: RetroProps) {
   const w = weekly;
-  const cell = { ...mono, fontSize: 8, color: C.inkSoft } as const;
+  const cell = { ...mono, fontSize: 11, color: C.inkSoft } as const;
   return (
     <div id={SECTION_IDS.retro} style={{ marginTop: 20 }}>
       <Eyebrow>This week — the last 7 days against the 7 before</Eyebrow>
@@ -172,7 +172,7 @@ export function WeeklyRetro({ weekly, streak, longestStreak }: RetroProps) {
               {w.decisions.length
                 ? w.decisions.map((d, i) => (
                     <div key={i}>
-                      ⚖ {d.title} — <span style={{ ...mono, fontSize: 9 }}>{d.verdict}</span>
+                      ⚖ {d.title} — <span style={{ ...mono, fontSize: 11 }}>{d.verdict}</span>
                     </div>
                   ))
                 : "none this week"}
@@ -240,7 +240,7 @@ export function StrengthLadder({ mastery, total, strongest }: LadderProps) {
                 }}
               />
             </div>
-            <span style={{ ...mono, fontSize: 10, color: C.ink, width: 24, textAlign: "right" }}>
+            <span style={{ ...mono, fontSize: 11, color: C.ink, width: 24, textAlign: "right" }}>
               {mastery[row.k]}
             </span>
           </div>
@@ -262,7 +262,7 @@ export function StrengthLadder({ mastery, total, strongest }: LadderProps) {
               }}
             >
               <span>{r.title}</span>
-              <span style={{ ...mono, fontSize: 9, color: C.ok, flexShrink: 0 }}>
+              <span style={{ ...mono, fontSize: 11, color: C.ok, flexShrink: 0 }}>
                 {INTERVALS[Math.max(0, r.sr.idx)]}d interval
               </span>
             </div>
